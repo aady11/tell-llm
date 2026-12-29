@@ -139,6 +139,4 @@ node verify_page.js                          # page values vs results.json (need
 - `requirements.txt`: exact approved package pins.
 - `results.json` also carries metadata field `"fake": false` and `app.js` checks that flag to refuse placeholder files — that flag is a safeguard confirming the results are real, not placeholder data.
 
-## Built with Open Code's help
 
-This project was built with the help of **Open Code (OpenCode, an AI coding agent)**, directed and reviewed by the user. The user approved all 90 questions and answers in three batches, approved the packages and model settings, reviewed and approved the marking changes before analysis, reviewed the page design with clearly labelled placeholder preview data before real results were put into it, and reviewed the final page. Every number displayed on the page and in the results tables comes from `results.json` computed by `analyze.py` on the real runs — no numbers were typed by hand or invented.
