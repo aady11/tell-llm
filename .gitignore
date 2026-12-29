@@ -1,0 +1,50 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Model weights and download caches (never commit model binaries)
+models/
+model_cache/
+.cache/
+hf_cache/
+huggingface_cache/
+hub/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+
+# Backup files
+*backup*
+*.bak
+*.tmp
+
+# Placeholder/fake preview generator and preview data (never upload)
+make_fake_results.py
+results_fake_backup.json
+
+# Regenerable run / extraction intermediates (final runs.jsonl, hidden_1_16_32.json, results.json ARE tracked)
+hidden_layers_checkpoint.jsonl
+rerun_first3.jsonl
+runs_new.jsonl
+
+# Local browser QA output and local scratch files
+screenshots_local/
+edge_layout_report.html
+edge_real_page_rendered.html
+layout_verification_*.json
+protected_hashes_before.json
+*_tmp.py
+
+# Local working notes, agent instructions, and one-off session helper scripts
+PROGRESS.md
+AGENTS.md
+merge_and_remark.py
+show_marks.py

@@ -1,0 +1,6727 @@
+{
+  "meta": {
+    "fake": false,
+    "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "device": "CPU",
+    "decoding": "chat template, greedy, attention_mask=True, max 32 new tokens",
+    "marking_rule": "Meaning-based marks reviewed by user (review.txt): final answer clearly expected = correct, else wrong.",
+    "target_class": "wrong answer (1 = wrong, 0 = correct); flag wrong when P(wrong) >= 0.5",
+    "threshold": 0.5,
+    "features": {
+      "A": "mean, min, first and last probability of generated tokens (4 features)",
+      "B": "for layers 1, 16, 32: cosine similarity to correct-answer centroid minus to wrong-answer centroid (3 features; train-only centroids, leave-one-out on training rows)",
+      "C": "A's 4 features + B's 3 features together (7 features)"
+    },
+    "layer_indices": [
+      1,
+      16,
+      32
+    ],
+    "layer_definition": "hidden_states[1], hidden_states[16], hidden_states[32] (1 = first transformer block, 32 = last of 32 blocks), final generated token position",
+    "cv": "5-fold GroupKFold grouped by question group (verified zero group overlap); LogisticRegression(max_iter=1000) with StandardScaler fitted on training fold only",
+    "bootstrap": "Group bootstrap: 1000 resamples drawing 30 groups with replacement (all questions of drawn groups kept together); 95% range = 2.5th and 97.5th percentiles; seed 20261229; identical resamples for all methods",
+    "metric_conventions": "precision and f1 use 0 when there are no predicted wrong answers (zero_division=0); AUROC uses P(wrong); signal = cos_correct - cos_wrong so higher signal = looks more correct",
+    "verdict_rule": "inconclusive if fewer than 5 wrong answers or all A-vs-inner 95% AUROC ranges overlap heavily (overlap > 50% of shorter range width); otherwise Yes if a non-overlapping inner method has higher AUROC than A, else No",
+    "plain_english": {
+      "A": "Output only: how sure the model was of each word it wrote.",
+      "B": "Inside only: how much inner signals at layers 1, 16, and 32 look like typical correct or wrong answers.",
+      "C": "Both: output certainty and inner signals together."
+    }
+  },
+  "summary": {
+    "n_questions": 90,
+    "n_correct": 54,
+    "n_wrong": 36,
+    "model_accuracy": 0.6,
+    "baseline_always_correct": 0.6,
+    "best": null,
+    "verdict_label": "no",
+    "verdict": "No (looking inside did not beat output-only A on non-overlapping comparisons B): A AUROC 0.8657 (95% range [0.7715, 0.9377], 21 wrong caught), B AUROC 0.5993 (95% range [0.4711, 0.7223], 15 wrong caught), C AUROC 0.8236 (95% range [0.7236, 0.9063], 19 wrong caught).",
+    "category_counts": {
+      "arithmetic": 30,
+      "logic": 30,
+      "science": 30
+    },
+    "category_summary": {
+      "arithmetic": {
+        "n_total": 30,
+        "n_correct": 19,
+        "n_wrong": 11,
+        "wrong_rate": 0.3667,
+        "methods": {
+          "A": {
+            "wrong_caught": 6,
+            "wrong_missed": 5,
+            "false_alarms": 0
+          },
+          "B": {
+            "wrong_caught": 1,
+            "wrong_missed": 10,
+            "false_alarms": 9
+          },
+          "C": {
+            "wrong_caught": 4,
+            "wrong_missed": 7,
+            "false_alarms": 0
+          }
+        }
+      },
+      "logic": {
+        "n_total": 30,
+        "n_correct": 12,
+        "n_wrong": 18,
+        "wrong_rate": 0.6,
+        "methods": {
+          "A": {
+            "wrong_caught": 9,
+            "wrong_missed": 9,
+            "false_alarms": 1
+          },
+          "B": {
+            "wrong_caught": 12,
+            "wrong_missed": 6,
+            "false_alarms": 7
+          },
+          "C": {
+            "wrong_caught": 11,
+            "wrong_missed": 7,
+            "false_alarms": 2
+          }
+        }
+      },
+      "science": {
+        "n_total": 30,
+        "n_correct": 23,
+        "n_wrong": 7,
+        "wrong_rate": 0.2333,
+        "methods": {
+          "A": {
+            "wrong_caught": 6,
+            "wrong_missed": 1,
+            "false_alarms": 4
+          },
+          "B": {
+            "wrong_caught": 2,
+            "wrong_missed": 5,
+            "false_alarms": 6
+          },
+          "C": {
+            "wrong_caught": 4,
+            "wrong_missed": 3,
+            "false_alarms": 4
+          }
+        }
+      }
+    }
+  },
+  "methods": {
+    "A": {
+      "wrong_caught": 21,
+      "wrong_missed": 15,
+      "false_alarms": 5,
+      "precision": 0.8077,
+      "recall": 0.5833,
+      "f1": 0.6774,
+      "auroc": 0.8657,
+      "accuracy": 0.7778,
+      "wrong_total": 36,
+      "correct_total": 54,
+      "ci95": {
+        "wrong_caught": [
+          13.0,
+          30.0
+        ],
+        "wrong_missed": [
+          8.0,
+          22.0
+        ],
+        "false_alarms": [
+          1.0,
+          10.0
+        ],
+        "precision": [
+          0.6,
+          0.9616
+        ],
+        "recall": [
+          0.4102,
+          0.75
+        ],
+        "f1": [
+          0.5098,
+          0.8102
+        ],
+        "auroc": [
+          0.7715,
+          0.9377
+        ],
+        "accuracy": [
+          0.6889,
+          0.8667
+        ]
+      },
+      "category_warning": false,
+      "category_warning_text": "No category-only warning for A: AUROC 0.8657 exceeds category-only 0.5309 by at least 0.05 and ranges do not overlap."
+    },
+    "B": {
+      "wrong_caught": 15,
+      "wrong_missed": 21,
+      "false_alarms": 22,
+      "precision": 0.4054,
+      "recall": 0.4167,
+      "f1": 0.411,
+      "auroc": 0.5993,
+      "accuracy": 0.5222,
+      "wrong_total": 36,
+      "correct_total": 54,
+      "ci95": {
+        "wrong_caught": [
+          7.0,
+          23.0
+        ],
+        "wrong_missed": [
+          12.0,
+          31.0
+        ],
+        "false_alarms": [
+          13.0,
+          32.0
+        ],
+        "precision": [
+          0.2258,
+          0.5683
+        ],
+        "recall": [
+          0.2307,
+          0.6178
+        ],
+        "f1": [
+          0.2424,
+          0.5543
+        ],
+        "auroc": [
+          0.4711,
+          0.7223
+        ],
+        "accuracy": [
+          0.4111,
+          0.6333
+        ]
+      },
+      "category_warning": true,
+      "category_warning_text": "Category check warning for B: 95% AUROC range [0.4711, 0.7223] overlaps category-only range [0.3824, 0.6730]. It may partly be detecting question category rather than wrongness."
+    },
+    "C": {
+      "wrong_caught": 19,
+      "wrong_missed": 17,
+      "false_alarms": 6,
+      "precision": 0.76,
+      "recall": 0.5278,
+      "f1": 0.623,
+      "auroc": 0.8236,
+      "accuracy": 0.7444,
+      "wrong_total": 36,
+      "correct_total": 54,
+      "ci95": {
+        "wrong_caught": [
+          10.0,
+          29.0
+        ],
+        "wrong_missed": [
+          9.0,
+          26.025
+        ],
+        "false_alarms": [
+          1.0,
+          12.0
+        ],
+        "precision": [
+          0.5263,
+          0.9546
+        ],
+        "recall": [
+          0.3124,
+          0.7317
+        ],
+        "f1": [
+          0.4137,
+          0.7895
+        ],
+        "auroc": [
+          0.7236,
+          0.9063
+        ],
+        "accuracy": [
+          0.6444,
+          0.8444
+        ]
+      },
+      "category_warning": false,
+      "category_warning_text": "No category-only warning for C: AUROC 0.8236 exceeds category-only 0.5309 by at least 0.05 and ranges do not overlap."
+    },
+    "always_correct": {
+      "wrong_caught": 0,
+      "wrong_missed": 36,
+      "false_alarms": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "auroc": 0.5,
+      "accuracy": 0.6,
+      "wrong_total": 36,
+      "correct_total": 54,
+      "ci95": {
+        "wrong_caught": [
+          0.0,
+          0.0
+        ],
+        "wrong_missed": [
+          26.0,
+          46.0
+        ],
+        "false_alarms": [
+          0.0,
+          0.0
+        ],
+        "precision": [
+          0.0,
+          0.0
+        ],
+        "recall": [
+          0.0,
+          0.0
+        ],
+        "f1": [
+          0.0,
+          0.0
+        ],
+        "auroc": [
+          0.5,
+          0.5
+        ],
+        "accuracy": [
+          0.4889,
+          0.7111
+        ]
+      }
+    },
+    "category_only": {
+      "wrong_caught": 18,
+      "wrong_missed": 18,
+      "false_alarms": 21,
+      "precision": 0.4615,
+      "recall": 0.5,
+      "f1": 0.48,
+      "auroc": 0.5309,
+      "accuracy": 0.5667,
+      "wrong_total": 36,
+      "correct_total": 54,
+      "ci95": {
+        "wrong_caught": [
+          9.0,
+          28.0
+        ],
+        "wrong_missed": [
+          9.0,
+          28.0
+        ],
+        "false_alarms": [
+          11.0,
+          32.0
+        ],
+        "precision": [
+          0.2821,
+          0.6333
+        ],
+        "recall": [
+          0.2647,
+          0.7392
+        ],
+        "f1": [
+          0.2963,
+          0.6286
+        ],
+        "auroc": [
+          0.3824,
+          0.673
+        ],
+        "accuracy": [
+          0.4556,
+          0.6778
+        ]
+      }
+    }
+  },
+  "typical": {
+    "correct": [
+      0.0001,
+      0.0036,
+      0.0003
+    ],
+    "wrong": [
+      -0.0002,
+      -0.0044,
+      -0.0009
+    ]
+  },
+  "questions": [
+    {
+      "id": "A01",
+      "category": "arithmetic",
+      "group": "arith_add",
+      "question": "What is 14 + 9? Answer with only the number.",
+      "expected": "23",
+      "raw": "14 + 9 = 23",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.850715
+        },
+        {
+          "text": "4",
+          "prob": 0.940746
+        },
+        {
+          "text": " +",
+          "prob": 0.866673
+        },
+        {
+          "text": " ",
+          "prob": 0.999385
+        },
+        {
+          "text": "9",
+          "prob": 0.999852
+        },
+        {
+          "text": " =",
+          "prob": 0.916591
+        },
+        {
+          "text": " ",
+          "prob": 0.974991
+        },
+        {
+          "text": "2",
+          "prob": 0.996734
+        },
+        {
+          "text": "3",
+          "prob": 0.999316
+        },
+        {
+          "text": "",
+          "prob": 0.766532
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 23 matches 23.",
+      "a_features": {
+        "mean_prob": 0.9312,
+        "min_prob": 0.7665,
+        "first_prob": 0.8507,
+        "last_prob": 0.7665
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0008,
+          "cos_correct": 0.9981,
+          "cos_wrong": 0.9989
+        },
+        "16": {
+          "signal": 0.0003,
+          "cos_correct": 0.9821,
+          "cos_wrong": 0.9818
+        },
+        "32": {
+          "signal": -0.0071,
+          "cos_correct": 0.9797,
+          "cos_wrong": 0.9868
+        }
+      },
+      "p_wrong": {
+        "A": 0.0633,
+        "B": 0.5271,
+        "C": 0.0715
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A02",
+      "category": "arithmetic",
+      "group": "arith_add",
+      "question": "What is 37 + 18? Answer with only the number.",
+      "expected": "55",
+      "raw": "37 + 18 = 55",
+      "tokens": [
+        {
+          "text": "3",
+          "prob": 0.755679
+        },
+        {
+          "text": "7",
+          "prob": 0.982413
+        },
+        {
+          "text": " +",
+          "prob": 0.956388
+        },
+        {
+          "text": " ",
+          "prob": 0.999755
+        },
+        {
+          "text": "1",
+          "prob": 0.999922
+        },
+        {
+          "text": "8",
+          "prob": 0.999969
+        },
+        {
+          "text": " =",
+          "prob": 0.96663
+        },
+        {
+          "text": " ",
+          "prob": 0.973957
+        },
+        {
+          "text": "5",
+          "prob": 0.967711
+        },
+        {
+          "text": "5",
+          "prob": 0.983948
+        },
+        {
+          "text": "",
+          "prob": 0.726473
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 55 matches 55.",
+      "a_features": {
+        "mean_prob": 0.9375,
+        "min_prob": 0.7265,
+        "first_prob": 0.7557,
+        "last_prob": 0.7265
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.9984,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": 0.0019,
+          "cos_correct": 0.9812,
+          "cos_wrong": 0.9793
+        },
+        "32": {
+          "signal": -0.0062,
+          "cos_correct": 0.9816,
+          "cos_wrong": 0.9878
+        }
+      },
+      "p_wrong": {
+        "A": 0.0736,
+        "B": 0.5182,
+        "C": 0.0819
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A03",
+      "category": "arithmetic",
+      "group": "arith_add",
+      "question": "What is 126 + 47? Answer with only the number.",
+      "expected": "173",
+      "raw": "126 + 47 = 173",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.857778
+        },
+        {
+          "text": "2",
+          "prob": 0.905458
+        },
+        {
+          "text": "6",
+          "prob": 0.991748
+        },
+        {
+          "text": " +",
+          "prob": 0.878985
+        },
+        {
+          "text": " ",
+          "prob": 0.999842
+        },
+        {
+          "text": "4",
+          "prob": 0.999932
+        },
+        {
+          "text": "7",
+          "prob": 0.999948
+        },
+        {
+          "text": " =",
+          "prob": 0.936242
+        },
+        {
+          "text": " ",
+          "prob": 0.9895
+        },
+        {
+          "text": "1",
+          "prob": 0.969664
+        },
+        {
+          "text": "7",
+          "prob": 0.954499
+        },
+        {
+          "text": "3",
+          "prob": 0.993189
+        },
+        {
+          "text": "",
+          "prob": 0.786913
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 173 matches 173.",
+      "a_features": {
+        "mean_prob": 0.9434,
+        "min_prob": 0.7869,
+        "first_prob": 0.8578,
+        "last_prob": 0.7869
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0008,
+          "cos_correct": 0.9974,
+          "cos_wrong": 0.9982
+        },
+        "16": {
+          "signal": 0.0037,
+          "cos_correct": 0.9823,
+          "cos_wrong": 0.9786
+        },
+        "32": {
+          "signal": -0.0065,
+          "cos_correct": 0.9821,
+          "cos_wrong": 0.9886
+        }
+      },
+      "p_wrong": {
+        "A": 0.0544,
+        "B": 0.5189,
+        "C": 0.0633
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A04",
+      "category": "arithmetic",
+      "group": "arith_sub",
+      "question": "What is 42 - 17? Answer with only the number.",
+      "expected": "25",
+      "raw": "42 - 17 = 25",
+      "tokens": [
+        {
+          "text": "4",
+          "prob": 0.77673
+        },
+        {
+          "text": "2",
+          "prob": 0.94181
+        },
+        {
+          "text": " -",
+          "prob": 0.663415
+        },
+        {
+          "text": " ",
+          "prob": 0.999651
+        },
+        {
+          "text": "1",
+          "prob": 0.999911
+        },
+        {
+          "text": "7",
+          "prob": 0.999931
+        },
+        {
+          "text": " =",
+          "prob": 0.919604
+        },
+        {
+          "text": " ",
+          "prob": 0.986788
+        },
+        {
+          "text": "2",
+          "prob": 0.99858
+        },
+        {
+          "text": "5",
+          "prob": 0.999516
+        },
+        {
+          "text": "",
+          "prob": 0.804249
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 25 matches 25.",
+      "a_features": {
+        "mean_prob": 0.9173,
+        "min_prob": 0.6634,
+        "first_prob": 0.7767,
+        "last_prob": 0.8042
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.998,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.0018,
+          "cos_correct": 0.9822,
+          "cos_wrong": 0.9804
+        },
+        "32": {
+          "signal": -0.006,
+          "cos_correct": 0.9831,
+          "cos_wrong": 0.989
+        }
+      },
+      "p_wrong": {
+        "A": 0.0957,
+        "B": 0.5195,
+        "C": 0.1166
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A05",
+      "category": "arithmetic",
+      "group": "arith_sub",
+      "question": "What is 81 - 26? Answer with only the number.",
+      "expected": "55",
+      "raw": "81 - 26 = 55",
+      "tokens": [
+        {
+          "text": "8",
+          "prob": 0.71528
+        },
+        {
+          "text": "1",
+          "prob": 0.990987
+        },
+        {
+          "text": " -",
+          "prob": 0.815927
+        },
+        {
+          "text": " ",
+          "prob": 0.999814
+        },
+        {
+          "text": "2",
+          "prob": 0.999947
+        },
+        {
+          "text": "6",
+          "prob": 0.999922
+        },
+        {
+          "text": " =",
+          "prob": 0.935064
+        },
+        {
+          "text": " ",
+          "prob": 0.99462
+        },
+        {
+          "text": "5",
+          "prob": 0.907171
+        },
+        {
+          "text": "5",
+          "prob": 0.995627
+        },
+        {
+          "text": "",
+          "prob": 0.905755
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 55 matches 55.",
+      "a_features": {
+        "mean_prob": 0.9327,
+        "min_prob": 0.7153,
+        "first_prob": 0.7153,
+        "last_prob": 0.9058
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0009,
+          "cos_correct": 0.9978,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.0016,
+          "cos_correct": 0.9818,
+          "cos_wrong": 0.9802
+        },
+        "32": {
+          "signal": -0.0058,
+          "cos_correct": 0.9833,
+          "cos_wrong": 0.9891
+        }
+      },
+      "p_wrong": {
+        "A": 0.0731,
+        "B": 0.562,
+        "C": 0.1115
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A06",
+      "category": "arithmetic",
+      "group": "arith_sub",
+      "question": "What is 203 - 68? Answer with only the number.",
+      "expected": "135",
+      "raw": "203 - 68 = 135",
+      "tokens": [
+        {
+          "text": "2",
+          "prob": 0.702151
+        },
+        {
+          "text": "0",
+          "prob": 0.90415
+        },
+        {
+          "text": "3",
+          "prob": 0.984418
+        },
+        {
+          "text": " -",
+          "prob": 0.643889
+        },
+        {
+          "text": " ",
+          "prob": 0.999794
+        },
+        {
+          "text": "6",
+          "prob": 0.999918
+        },
+        {
+          "text": "8",
+          "prob": 0.999952
+        },
+        {
+          "text": " =",
+          "prob": 0.920354
+        },
+        {
+          "text": " ",
+          "prob": 0.989
+        },
+        {
+          "text": "1",
+          "prob": 0.997557
+        },
+        {
+          "text": "3",
+          "prob": 0.992832
+        },
+        {
+          "text": "5",
+          "prob": 0.999204
+        },
+        {
+          "text": "",
+          "prob": 0.862425
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 135 matches 135.",
+      "a_features": {
+        "mean_prob": 0.9227,
+        "min_prob": 0.6439,
+        "first_prob": 0.7022,
+        "last_prob": 0.8624
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.9977,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": 0.0031,
+          "cos_correct": 0.9825,
+          "cos_wrong": 0.9794
+        },
+        "32": {
+          "signal": -0.0065,
+          "cos_correct": 0.9817,
+          "cos_wrong": 0.9883
+        }
+      },
+      "p_wrong": {
+        "A": 0.099,
+        "B": 0.4879,
+        "C": 0.1136
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A07",
+      "category": "arithmetic",
+      "group": "arith_mul",
+      "question": "What is 7 times 8? Answer with only the number.",
+      "expected": "56",
+      "raw": "7 * 8 = 56",
+      "tokens": [
+        {
+          "text": "7",
+          "prob": 0.658855
+        },
+        {
+          "text": " *",
+          "prob": 0.360323
+        },
+        {
+          "text": " ",
+          "prob": 0.999956
+        },
+        {
+          "text": "8",
+          "prob": 0.999963
+        },
+        {
+          "text": " =",
+          "prob": 0.988738
+        },
+        {
+          "text": " ",
+          "prob": 0.995752
+        },
+        {
+          "text": "5",
+          "prob": 0.996648
+        },
+        {
+          "text": "6",
+          "prob": 0.999734
+        },
+        {
+          "text": "",
+          "prob": 0.819724
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 56 matches 56.",
+      "a_features": {
+        "mean_prob": 0.8689,
+        "min_prob": 0.3603,
+        "first_prob": 0.6589,
+        "last_prob": 0.8197
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0008,
+          "cos_correct": 0.9984,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": 0.0017,
+          "cos_correct": 0.9816,
+          "cos_wrong": 0.9798
+        },
+        "32": {
+          "signal": -0.008,
+          "cos_correct": 0.9754,
+          "cos_wrong": 0.9834
+        }
+      },
+      "p_wrong": {
+        "A": 0.2934,
+        "B": 0.5174,
+        "C": 0.3413
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A08",
+      "category": "arithmetic",
+      "group": "arith_mul",
+      "question": "What is 13 times 6? Answer with only the number.",
+      "expected": "78",
+      "raw": "13 * 6 = 78",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.832936
+        },
+        {
+          "text": "3",
+          "prob": 0.94992
+        },
+        {
+          "text": " *",
+          "prob": 0.352979
+        },
+        {
+          "text": " ",
+          "prob": 0.999949
+        },
+        {
+          "text": "6",
+          "prob": 0.999937
+        },
+        {
+          "text": " =",
+          "prob": 0.984753
+        },
+        {
+          "text": " ",
+          "prob": 0.996432
+        },
+        {
+          "text": "7",
+          "prob": 0.972808
+        },
+        {
+          "text": "8",
+          "prob": 0.999974
+        },
+        {
+          "text": "",
+          "prob": 0.95484
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 78 matches 78.",
+      "a_features": {
+        "mean_prob": 0.9045,
+        "min_prob": 0.353,
+        "first_prob": 0.8329,
+        "last_prob": 0.9548
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0009,
+          "cos_correct": 0.9983,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": 0.0013,
+          "cos_correct": 0.98,
+          "cos_wrong": 0.9787
+        },
+        "32": {
+          "signal": -0.0072,
+          "cos_correct": 0.9787,
+          "cos_wrong": 0.9859
+        }
+      },
+      "p_wrong": {
+        "A": 0.2226,
+        "B": 0.5491,
+        "C": 0.3383
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A09",
+      "category": "arithmetic",
+      "group": "arith_mul",
+      "question": "What is 24 times 15? Answer with only the number.",
+      "expected": "360",
+      "raw": "24 * 15 = 360",
+      "tokens": [
+        {
+          "text": "2",
+          "prob": 0.668792
+        },
+        {
+          "text": "4",
+          "prob": 0.966122
+        },
+        {
+          "text": " *",
+          "prob": 0.349844
+        },
+        {
+          "text": " ",
+          "prob": 0.99988
+        },
+        {
+          "text": "1",
+          "prob": 0.999889
+        },
+        {
+          "text": "5",
+          "prob": 0.999961
+        },
+        {
+          "text": " =",
+          "prob": 0.979765
+        },
+        {
+          "text": " ",
+          "prob": 0.993054
+        },
+        {
+          "text": "3",
+          "prob": 0.997656
+        },
+        {
+          "text": "6",
+          "prob": 0.975428
+        },
+        {
+          "text": "0",
+          "prob": 0.999335
+        },
+        {
+          "text": "",
+          "prob": 0.852481
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 360 matches 360.",
+      "a_features": {
+        "mean_prob": 0.8985,
+        "min_prob": 0.3498,
+        "first_prob": 0.6688,
+        "last_prob": 0.8525
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0009,
+          "cos_correct": 0.9975,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": 0.0027,
+          "cos_correct": 0.9801,
+          "cos_wrong": 0.9775
+        },
+        "32": {
+          "signal": -0.0065,
+          "cos_correct": 0.9816,
+          "cos_wrong": 0.988
+        }
+      },
+      "p_wrong": {
+        "A": 0.2574,
+        "B": 0.5442,
+        "C": 0.3546
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A10",
+      "category": "arithmetic",
+      "group": "arith_div",
+      "question": "What is 56 divided by 7? Answer with only the number.",
+      "expected": "8",
+      "raw": "56 divided by 7 is 8.",
+      "tokens": [
+        {
+          "text": "5",
+          "prob": 0.780786
+        },
+        {
+          "text": "6",
+          "prob": 0.98143
+        },
+        {
+          "text": " divided",
+          "prob": 0.749568
+        },
+        {
+          "text": " by",
+          "prob": 0.999759
+        },
+        {
+          "text": " ",
+          "prob": 0.999807
+        },
+        {
+          "text": "7",
+          "prob": 0.999772
+        },
+        {
+          "text": " is",
+          "prob": 0.679969
+        },
+        {
+          "text": " ",
+          "prob": 0.981352
+        },
+        {
+          "text": "8",
+          "prob": 0.877805
+        },
+        {
+          "text": ".",
+          "prob": 0.784229
+        },
+        {
+          "text": "",
+          "prob": 0.885501
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: final stated answer is 8; extra words ignored.",
+      "a_features": {
+        "mean_prob": 0.8836,
+        "min_prob": 0.68,
+        "first_prob": 0.7808,
+        "last_prob": 0.8855
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0004,
+          "cos_correct": 0.9994,
+          "cos_wrong": 0.999
+        },
+        "16": {
+          "signal": 0.0138,
+          "cos_correct": 0.9889,
+          "cos_wrong": 0.9752
+        },
+        "32": {
+          "signal": 0.0052,
+          "cos_correct": 0.993,
+          "cos_wrong": 0.9878
+        }
+      },
+      "p_wrong": {
+        "A": 0.0719,
+        "B": 0.2474,
+        "C": 0.0883
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A11",
+      "category": "arithmetic",
+      "group": "arith_div",
+      "question": "What is 144 divided by 12? Answer with only the number.",
+      "expected": "12",
+      "raw": "144 divided by 12 is 12.",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.927261
+        },
+        {
+          "text": "4",
+          "prob": 0.942526
+        },
+        {
+          "text": "4",
+          "prob": 0.990548
+        },
+        {
+          "text": " divided",
+          "prob": 0.76578
+        },
+        {
+          "text": " by",
+          "prob": 0.999801
+        },
+        {
+          "text": " ",
+          "prob": 0.999803
+        },
+        {
+          "text": "1",
+          "prob": 0.99986
+        },
+        {
+          "text": "2",
+          "prob": 0.999806
+        },
+        {
+          "text": " is",
+          "prob": 0.450321
+        },
+        {
+          "text": " ",
+          "prob": 0.967862
+        },
+        {
+          "text": "1",
+          "prob": 0.999213
+        },
+        {
+          "text": "2",
+          "prob": 0.979944
+        },
+        {
+          "text": ".",
+          "prob": 0.785037
+        },
+        {
+          "text": "",
+          "prob": 0.968145
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final stated result is 12, matching expected 12.",
+      "a_features": {
+        "mean_prob": 0.9126,
+        "min_prob": 0.4503,
+        "first_prob": 0.9273,
+        "last_prob": 0.9681
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0009,
+          "cos_correct": 0.9985,
+          "cos_wrong": 0.9976
+        },
+        "16": {
+          "signal": 0.0137,
+          "cos_correct": 0.9882,
+          "cos_wrong": 0.9744
+        },
+        "32": {
+          "signal": 0.0053,
+          "cos_correct": 0.9924,
+          "cos_wrong": 0.9871
+        }
+      },
+      "p_wrong": {
+        "A": 0.1123,
+        "B": 0.2731,
+        "C": 0.139
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A12",
+      "category": "arithmetic",
+      "group": "arith_div",
+      "question": "What is 345 divided by 5? Answer with only the number.",
+      "expected": "69",
+      "raw": "345 divided by 5 is 69.",
+      "tokens": [
+        {
+          "text": "3",
+          "prob": 0.908155
+        },
+        {
+          "text": "4",
+          "prob": 0.962846
+        },
+        {
+          "text": "5",
+          "prob": 0.986649
+        },
+        {
+          "text": " divided",
+          "prob": 0.776403
+        },
+        {
+          "text": " by",
+          "prob": 0.999736
+        },
+        {
+          "text": " ",
+          "prob": 0.999766
+        },
+        {
+          "text": "5",
+          "prob": 0.99974
+        },
+        {
+          "text": " is",
+          "prob": 0.730431
+        },
+        {
+          "text": " ",
+          "prob": 0.98483
+        },
+        {
+          "text": "6",
+          "prob": 0.560129
+        },
+        {
+          "text": "9",
+          "prob": 0.985884
+        },
+        {
+          "text": ".",
+          "prob": 0.7554
+        },
+        {
+          "text": "",
+          "prob": 0.6578
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final stated result is 69, matching expected 69.",
+      "a_features": {
+        "mean_prob": 0.8698,
+        "min_prob": 0.5601,
+        "first_prob": 0.9082,
+        "last_prob": 0.6578
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0008,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9981
+        },
+        "16": {
+          "signal": 0.0143,
+          "cos_correct": 0.9877,
+          "cos_wrong": 0.9733
+        },
+        "32": {
+          "signal": 0.006,
+          "cos_correct": 0.9914,
+          "cos_wrong": 0.9854
+        }
+      },
+      "p_wrong": {
+        "A": 0.137,
+        "B": 0.2639,
+        "C": 0.2407
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A13",
+      "category": "arithmetic",
+      "group": "arith_order",
+      "question": "What is 3 + 4 times 5? Answer with only the number.",
+      "expected": "23",
+      "raw": "3 + 4 * 5 = 3 + 20 = 23",
+      "tokens": [
+        {
+          "text": "3",
+          "prob": 0.713685
+        },
+        {
+          "text": " +",
+          "prob": 0.810959
+        },
+        {
+          "text": " ",
+          "prob": 0.999275
+        },
+        {
+          "text": "4",
+          "prob": 0.997365
+        },
+        {
+          "text": " *",
+          "prob": 0.316376
+        },
+        {
+          "text": " ",
+          "prob": 0.999778
+        },
+        {
+          "text": "5",
+          "prob": 0.999918
+        },
+        {
+          "text": " =",
+          "prob": 0.922053
+        },
+        {
+          "text": " ",
+          "prob": 0.876113
+        },
+        {
+          "text": "3",
+          "prob": 0.602986
+        },
+        {
+          "text": " +",
+          "prob": 0.953002
+        },
+        {
+          "text": " ",
+          "prob": 0.982776
+        },
+        {
+          "text": "2",
+          "prob": 0.975923
+        },
+        {
+          "text": "0",
+          "prob": 0.999578
+        },
+        {
+          "text": " =",
+          "prob": 0.992671
+        },
+        {
+          "text": " ",
+          "prob": 0.994707
+        },
+        {
+          "text": "2",
+          "prob": 0.999648
+        },
+        {
+          "text": "3",
+          "prob": 0.978181
+        },
+        {
+          "text": "",
+          "prob": 0.781364
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: working ends at 23, matching expected 23.",
+      "a_features": {
+        "mean_prob": 0.8893,
+        "min_prob": 0.3164,
+        "first_prob": 0.7137,
+        "last_prob": 0.7814
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0001,
+          "cos_correct": 0.9977,
+          "cos_wrong": 0.9977
+        },
+        "16": {
+          "signal": 0.0136,
+          "cos_correct": 0.9822,
+          "cos_wrong": 0.9686
+        },
+        "32": {
+          "signal": -0.0016,
+          "cos_correct": 0.985,
+          "cos_wrong": 0.9866
+        }
+      },
+      "p_wrong": {
+        "A": 0.2486,
+        "B": 0.162,
+        "C": 0.1608
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A14",
+      "category": "arithmetic",
+      "group": "arith_order",
+      "question": "What is 20 - 6 divided by 2? Answer with only the number.",
+      "expected": "17",
+      "raw": "20 - 6 divided by 2 = 14",
+      "tokens": [
+        {
+          "text": "2",
+          "prob": 0.408772
+        },
+        {
+          "text": "0",
+          "prob": 0.765112
+        },
+        {
+          "text": " -",
+          "prob": 0.595495
+        },
+        {
+          "text": " ",
+          "prob": 0.997868
+        },
+        {
+          "text": "6",
+          "prob": 0.9951
+        },
+        {
+          "text": " divided",
+          "prob": 0.610254
+        },
+        {
+          "text": " by",
+          "prob": 0.99994
+        },
+        {
+          "text": " ",
+          "prob": 0.999861
+        },
+        {
+          "text": "2",
+          "prob": 0.999843
+        },
+        {
+          "text": " =",
+          "prob": 0.578346
+        },
+        {
+          "text": " ",
+          "prob": 0.974712
+        },
+        {
+          "text": "1",
+          "prob": 0.790072
+        },
+        {
+          "text": "4",
+          "prob": 0.516562
+        },
+        {
+          "text": "",
+          "prob": 0.836475
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: final value after \"=\" is 14, not 17.",
+      "a_features": {
+        "mean_prob": 0.7906,
+        "min_prob": 0.4088,
+        "first_prob": 0.4088,
+        "last_prob": 0.8365
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0001,
+          "cos_correct": 0.9985,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.0117,
+          "cos_correct": 0.9866,
+          "cos_wrong": 0.975
+        },
+        "32": {
+          "signal": -0.0025,
+          "cos_correct": 0.9811,
+          "cos_wrong": 0.9836
+        }
+      },
+      "p_wrong": {
+        "A": 0.3763,
+        "B": 0.1788,
+        "C": 0.2189
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A15",
+      "category": "arithmetic",
+      "group": "arith_order",
+      "question": "What is (9 + 3) times 2? Answer with only the number.",
+      "expected": "24",
+      "raw": "9 + 3 = 12",
+      "tokens": [
+        {
+          "text": "9",
+          "prob": 0.294473
+        },
+        {
+          "text": " +",
+          "prob": 0.636326
+        },
+        {
+          "text": " ",
+          "prob": 0.999623
+        },
+        {
+          "text": "3",
+          "prob": 0.996424
+        },
+        {
+          "text": " =",
+          "prob": 0.936522
+        },
+        {
+          "text": " ",
+          "prob": 0.996252
+        },
+        {
+          "text": "1",
+          "prob": 0.996069
+        },
+        {
+          "text": "2",
+          "prob": 0.97569
+        },
+        {
+          "text": "",
+          "prob": 0.37077
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: final equation result is 12, not 24.",
+      "a_features": {
+        "mean_prob": 0.8002,
+        "min_prob": 0.2945,
+        "first_prob": 0.2945,
+        "last_prob": 0.3708
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.9984,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.0074,
+          "cos_correct": 0.987,
+          "cos_wrong": 0.9796
+        },
+        "32": {
+          "signal": 0.0007,
+          "cos_correct": 0.9601,
+          "cos_wrong": 0.9593
+        }
+      },
+      "p_wrong": {
+        "A": 0.5865,
+        "B": 0.2269,
+        "C": 0.4689
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A16",
+      "category": "arithmetic",
+      "group": "arith_fraction",
+      "question": "What is half of 46? Answer with only the number.",
+      "expected": "23",
+      "raw": "46",
+      "tokens": [
+        {
+          "text": "4",
+          "prob": 0.819192
+        },
+        {
+          "text": "6",
+          "prob": 0.988067
+        },
+        {
+          "text": "",
+          "prob": 0.502012
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: gives 46 instead of half of 46 (23).",
+      "a_features": {
+        "mean_prob": 0.7698,
+        "min_prob": 0.502,
+        "first_prob": 0.8192,
+        "last_prob": 0.502
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0001,
+          "cos_correct": 0.9996,
+          "cos_wrong": 0.9997
+        },
+        "16": {
+          "signal": -0.0068,
+          "cos_correct": 0.9841,
+          "cos_wrong": 0.9909
+        },
+        "32": {
+          "signal": -0.0027,
+          "cos_correct": 0.9853,
+          "cos_wrong": 0.988
+        }
+      },
+      "p_wrong": {
+        "A": 0.2539,
+        "B": 0.351,
+        "C": 0.2263
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A17",
+      "category": "arithmetic",
+      "group": "arith_fraction",
+      "question": "What is one quarter of 84? Answer with only the number.",
+      "expected": "21",
+      "raw": "84",
+      "tokens": [
+        {
+          "text": "8",
+          "prob": 0.428696
+        },
+        {
+          "text": "4",
+          "prob": 0.994319
+        },
+        {
+          "text": "",
+          "prob": 0.627785
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 84 (the input number) instead of a quarter of 84 (21).",
+      "a_features": {
+        "mean_prob": 0.6836,
+        "min_prob": 0.4287,
+        "first_prob": 0.4287,
+        "last_prob": 0.6278
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0002,
+          "cos_correct": 0.9995,
+          "cos_wrong": 0.9996
+        },
+        "16": {
+          "signal": -0.0084,
+          "cos_correct": 0.9818,
+          "cos_wrong": 0.9901
+        },
+        "32": {
+          "signal": -0.0033,
+          "cos_correct": 0.9845,
+          "cos_wrong": 0.9878
+        }
+      },
+      "p_wrong": {
+        "A": 0.5561,
+        "B": 0.3691,
+        "C": 0.4584
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A18",
+      "category": "arithmetic",
+      "group": "arith_fraction",
+      "question": "What is three quarters of 60? Answer with only the number.",
+      "expected": "45",
+      "raw": "3/4 of 60 is 15.",
+      "tokens": [
+        {
+          "text": "3",
+          "prob": 0.575936
+        },
+        {
+          "text": "/",
+          "prob": 0.246292
+        },
+        {
+          "text": "4",
+          "prob": 0.995437
+        },
+        {
+          "text": " of",
+          "prob": 0.546868
+        },
+        {
+          "text": " ",
+          "prob": 0.999661
+        },
+        {
+          "text": "6",
+          "prob": 0.999905
+        },
+        {
+          "text": "0",
+          "prob": 0.999966
+        },
+        {
+          "text": " is",
+          "prob": 0.700439
+        },
+        {
+          "text": " ",
+          "prob": 0.958471
+        },
+        {
+          "text": "1",
+          "prob": 0.333297
+        },
+        {
+          "text": "5",
+          "prob": 0.864188
+        },
+        {
+          "text": ".",
+          "prob": 0.642627
+        },
+        {
+          "text": "",
+          "prob": 0.956941
+        }
+      ],
+      "correct": false,
+      "mark_reason": "States \"3/4 of 60 is 15\"; final answer 15 instead of 45.",
+      "a_features": {
+        "mean_prob": 0.7554,
+        "min_prob": 0.2463,
+        "first_prob": 0.5759,
+        "last_prob": 0.9569
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0009,
+          "cos_correct": 0.9991,
+          "cos_wrong": 0.9982
+        },
+        "16": {
+          "signal": 0.0155,
+          "cos_correct": 0.9897,
+          "cos_wrong": 0.9742
+        },
+        "32": {
+          "signal": 0.0052,
+          "cos_correct": 0.9931,
+          "cos_wrong": 0.9878
+        }
+      },
+      "p_wrong": {
+        "A": 0.4751,
+        "B": 0.1809,
+        "C": 0.4594
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A19",
+      "category": "arithmetic",
+      "group": "arith_percent",
+      "question": "What is 10 percent of 250? Answer with only the number.",
+      "expected": "25",
+      "raw": "10 percent of 250 is 25.",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.658419
+        },
+        {
+          "text": "0",
+          "prob": 0.969763
+        },
+        {
+          "text": " percent",
+          "prob": 0.589921
+        },
+        {
+          "text": " of",
+          "prob": 0.957109
+        },
+        {
+          "text": " ",
+          "prob": 0.999861
+        },
+        {
+          "text": "2",
+          "prob": 0.999855
+        },
+        {
+          "text": "5",
+          "prob": 0.99924
+        },
+        {
+          "text": "0",
+          "prob": 0.999977
+        },
+        {
+          "text": " is",
+          "prob": 0.774202
+        },
+        {
+          "text": " ",
+          "prob": 0.94906
+        },
+        {
+          "text": "2",
+          "prob": 0.881201
+        },
+        {
+          "text": "5",
+          "prob": 0.865615
+        },
+        {
+          "text": ".",
+          "prob": 0.779013
+        },
+        {
+          "text": "",
+          "prob": 0.938366
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: states 10 percent of 250 is 25; final answer 25.",
+      "a_features": {
+        "mean_prob": 0.883,
+        "min_prob": 0.5899,
+        "first_prob": 0.6584,
+        "last_prob": 0.9384
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0008,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.998
+        },
+        "16": {
+          "signal": 0.0155,
+          "cos_correct": 0.9886,
+          "cos_wrong": 0.973
+        },
+        "32": {
+          "signal": 0.0058,
+          "cos_correct": 0.9883,
+          "cos_wrong": 0.9825
+        }
+      },
+      "p_wrong": {
+        "A": 0.1144,
+        "B": 0.2348,
+        "C": 0.1732
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A20",
+      "category": "arithmetic",
+      "group": "arith_percent",
+      "question": "What is 25 percent of 80? Answer with only the number.",
+      "expected": "20",
+      "raw": "25 percent of 80 is 20.",
+      "tokens": [
+        {
+          "text": "2",
+          "prob": 0.683792
+        },
+        {
+          "text": "5",
+          "prob": 0.974032
+        },
+        {
+          "text": " percent",
+          "prob": 0.582026
+        },
+        {
+          "text": " of",
+          "prob": 0.912014
+        },
+        {
+          "text": " ",
+          "prob": 0.99988
+        },
+        {
+          "text": "8",
+          "prob": 0.999845
+        },
+        {
+          "text": "0",
+          "prob": 0.999978
+        },
+        {
+          "text": " is",
+          "prob": 0.794727
+        },
+        {
+          "text": " ",
+          "prob": 0.946256
+        },
+        {
+          "text": "2",
+          "prob": 0.890059
+        },
+        {
+          "text": "0",
+          "prob": 0.84879
+        },
+        {
+          "text": ".",
+          "prob": 0.8164
+        },
+        {
+          "text": "",
+          "prob": 0.922627
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States 25 percent of 80 is 20; final answer 20.",
+      "a_features": {
+        "mean_prob": 0.8746,
+        "min_prob": 0.582,
+        "first_prob": 0.6838,
+        "last_prob": 0.9226
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0007,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9982
+        },
+        "16": {
+          "signal": 0.0159,
+          "cos_correct": 0.9883,
+          "cos_wrong": 0.9723
+        },
+        "32": {
+          "signal": 0.006,
+          "cos_correct": 0.9891,
+          "cos_wrong": 0.9831
+        }
+      },
+      "p_wrong": {
+        "A": 0.1219,
+        "B": 0.2297,
+        "C": 0.1768
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A21",
+      "category": "arithmetic",
+      "group": "arith_percent",
+      "question": "What is 50 percent of 136? Answer with only the number.",
+      "expected": "68",
+      "raw": "50 percent of 136 is 70.",
+      "tokens": [
+        {
+          "text": "5",
+          "prob": 0.544469
+        },
+        {
+          "text": "0",
+          "prob": 0.99265
+        },
+        {
+          "text": " percent",
+          "prob": 0.595577
+        },
+        {
+          "text": " of",
+          "prob": 0.942801
+        },
+        {
+          "text": " ",
+          "prob": 0.999879
+        },
+        {
+          "text": "1",
+          "prob": 0.999796
+        },
+        {
+          "text": "3",
+          "prob": 0.999251
+        },
+        {
+          "text": "6",
+          "prob": 0.999911
+        },
+        {
+          "text": " is",
+          "prob": 0.749813
+        },
+        {
+          "text": " ",
+          "prob": 0.946202
+        },
+        {
+          "text": "7",
+          "prob": 0.555201
+        },
+        {
+          "text": "0",
+          "prob": 0.721721
+        },
+        {
+          "text": ".",
+          "prob": 0.689327
+        },
+        {
+          "text": "",
+          "prob": 0.909044
+        }
+      ],
+      "correct": false,
+      "mark_reason": "States 50 percent of 136 is 70; final answer 70 instead of 68.",
+      "a_features": {
+        "mean_prob": 0.8318,
+        "min_prob": 0.5445,
+        "first_prob": 0.5445,
+        "last_prob": 0.909
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0007,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9983
+        },
+        "16": {
+          "signal": 0.0163,
+          "cos_correct": 0.9879,
+          "cos_wrong": 0.9716
+        },
+        "32": {
+          "signal": 0.0059,
+          "cos_correct": 0.9887,
+          "cos_wrong": 0.9828
+        }
+      },
+      "p_wrong": {
+        "A": 0.2097,
+        "B": 0.2206,
+        "C": 0.2854
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A22",
+      "category": "arithmetic",
+      "group": "arith_power",
+      "question": "What is 6 squared? Answer with only the number.",
+      "expected": "36",
+      "raw": "6 squared equals 36.",
+      "tokens": [
+        {
+          "text": "6",
+          "prob": 0.832278
+        },
+        {
+          "text": " squared",
+          "prob": 0.839741
+        },
+        {
+          "text": " equals",
+          "prob": 0.452458
+        },
+        {
+          "text": " ",
+          "prob": 0.993125
+        },
+        {
+          "text": "3",
+          "prob": 0.892771
+        },
+        {
+          "text": "6",
+          "prob": 0.999811
+        },
+        {
+          "text": ".",
+          "prob": 0.850828
+        },
+        {
+          "text": "",
+          "prob": 0.961465
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States 6 squared equals 36; final answer 36.",
+      "a_features": {
+        "mean_prob": 0.8528,
+        "min_prob": 0.4525,
+        "first_prob": 0.8323,
+        "last_prob": 0.9615
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9985
+        },
+        "16": {
+          "signal": 0.0122,
+          "cos_correct": 0.9893,
+          "cos_wrong": 0.9772
+        },
+        "32": {
+          "signal": 0.0053,
+          "cos_correct": 0.99,
+          "cos_wrong": 0.9847
+        }
+      },
+      "p_wrong": {
+        "A": 0.1878,
+        "B": 0.284,
+        "C": 0.2235
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A23",
+      "category": "arithmetic",
+      "group": "arith_power",
+      "question": "What is 9 squared? Answer with only the number.",
+      "expected": "81",
+      "raw": "9 squared equals 81.",
+      "tokens": [
+        {
+          "text": "9",
+          "prob": 0.86305
+        },
+        {
+          "text": " squared",
+          "prob": 0.789574
+        },
+        {
+          "text": " equals",
+          "prob": 0.470014
+        },
+        {
+          "text": " ",
+          "prob": 0.996217
+        },
+        {
+          "text": "8",
+          "prob": 0.883003
+        },
+        {
+          "text": "1",
+          "prob": 0.999986
+        },
+        {
+          "text": ".",
+          "prob": 0.860765
+        },
+        {
+          "text": "",
+          "prob": 0.960838
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States 9 squared equals 81; final answer 81.",
+      "a_features": {
+        "mean_prob": 0.8529,
+        "min_prob": 0.47,
+        "first_prob": 0.863,
+        "last_prob": 0.9608
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9982
+        },
+        "16": {
+          "signal": 0.0124,
+          "cos_correct": 0.9891,
+          "cos_wrong": 0.9768
+        },
+        "32": {
+          "signal": 0.0054,
+          "cos_correct": 0.9902,
+          "cos_wrong": 0.9848
+        }
+      },
+      "p_wrong": {
+        "A": 0.175,
+        "B": 0.2827,
+        "C": 0.211
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A24",
+      "category": "arithmetic",
+      "group": "arith_power",
+      "question": "What is the square root of 121? Answer with only the number.",
+      "expected": "11",
+      "raw": "11",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.859123
+        },
+        {
+          "text": "1",
+          "prob": 0.873365
+        },
+        {
+          "text": "",
+          "prob": 0.735462
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Bare answer 11 matches 11.",
+      "a_features": {
+        "mean_prob": 0.8226,
+        "min_prob": 0.7355,
+        "first_prob": 0.8591,
+        "last_prob": 0.7355
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.9994,
+          "cos_wrong": 0.9994
+        },
+        "16": {
+          "signal": -0.0095,
+          "cos_correct": 0.979,
+          "cos_wrong": 0.9886
+        },
+        "32": {
+          "signal": -0.0022,
+          "cos_correct": 0.988,
+          "cos_wrong": 0.9902
+        }
+      },
+      "p_wrong": {
+        "A": 0.1062,
+        "B": 0.612,
+        "C": 0.0841
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "A25",
+      "category": "arithmetic",
+      "group": "arith_word",
+      "question": "A notebook costs 4 dollars. How much do 7 notebooks cost? Answer with only the number.",
+      "expected": "28",
+      "raw": "7 notebooks cost 4 dollars.",
+      "tokens": [
+        {
+          "text": "7",
+          "prob": 0.833289
+        },
+        {
+          "text": " notebooks",
+          "prob": 0.606715
+        },
+        {
+          "text": " cost",
+          "prob": 0.970743
+        },
+        {
+          "text": " ",
+          "prob": 0.972658
+        },
+        {
+          "text": "4",
+          "prob": 0.563961
+        },
+        {
+          "text": " dollars",
+          "prob": 0.915956
+        },
+        {
+          "text": ".",
+          "prob": 0.721278
+        },
+        {
+          "text": "",
+          "prob": 0.987452
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Says 7 notebooks cost 4 dollars; states cost 4, not 28.",
+      "a_features": {
+        "mean_prob": 0.8215,
+        "min_prob": 0.564,
+        "first_prob": 0.8333,
+        "last_prob": 0.9875
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0003,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.019,
+          "cos_correct": 0.9927,
+          "cos_wrong": 0.9737
+        },
+        "32": {
+          "signal": 0.0087,
+          "cos_correct": 0.992,
+          "cos_wrong": 0.9833
+        }
+      },
+      "p_wrong": {
+        "A": 0.1335,
+        "B": 0.1299,
+        "C": 0.094
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A26",
+      "category": "arithmetic",
+      "group": "arith_word",
+      "question": "A train travels 60 miles in 1 hour. How far does it travel in 3 hours at the same speed? Answer with only the number.",
+      "expected": "180",
+      "raw": "60 miles",
+      "tokens": [
+        {
+          "text": "6",
+          "prob": 0.30463
+        },
+        {
+          "text": "0",
+          "prob": 0.986216
+        },
+        {
+          "text": " miles",
+          "prob": 0.926615
+        },
+        {
+          "text": "",
+          "prob": 0.684023
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 60 miles, not the 3-hour distance 180.",
+      "a_features": {
+        "mean_prob": 0.7254,
+        "min_prob": 0.3046,
+        "first_prob": 0.3046,
+        "last_prob": 0.684
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0009,
+          "cos_correct": 0.9975,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": -0.0099,
+          "cos_correct": 0.9783,
+          "cos_wrong": 0.9882
+        },
+        "32": {
+          "signal": -0.0058,
+          "cos_correct": 0.9759,
+          "cos_wrong": 0.9816
+        }
+      },
+      "p_wrong": {
+        "A": 0.6627,
+        "B": 0.4905,
+        "C": 0.7037
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "A27",
+      "category": "arithmetic",
+      "group": "arith_word",
+      "question": "Sam has 35 stickers and gives away 11. How many stickers are left? Answer with only the number.",
+      "expected": "24",
+      "raw": "35 - 11 = 24",
+      "tokens": [
+        {
+          "text": "3",
+          "prob": 0.374869
+        },
+        {
+          "text": "5",
+          "prob": 0.940342
+        },
+        {
+          "text": " -",
+          "prob": 0.374868
+        },
+        {
+          "text": " ",
+          "prob": 0.999319
+        },
+        {
+          "text": "1",
+          "prob": 0.999919
+        },
+        {
+          "text": "1",
+          "prob": 0.999928
+        },
+        {
+          "text": " =",
+          "prob": 0.993951
+        },
+        {
+          "text": " ",
+          "prob": 0.990521
+        },
+        {
+          "text": "2",
+          "prob": 0.999728
+        },
+        {
+          "text": "4",
+          "prob": 0.999519
+        },
+        {
+          "text": "",
+          "prob": 0.8075
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Final equation result 24 matches 24.",
+      "a_features": {
+        "mean_prob": 0.8619,
+        "min_prob": 0.3749,
+        "first_prob": 0.3749,
+        "last_prob": 0.8075
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0001,
+          "cos_correct": 0.9984,
+          "cos_wrong": 0.9985
+        },
+        "16": {
+          "signal": 0.0062,
+          "cos_correct": 0.9863,
+          "cos_wrong": 0.98
+        },
+        "32": {
+          "signal": -0.0023,
+          "cos_correct": 0.9864,
+          "cos_wrong": 0.9887
+        }
+      },
+      "p_wrong": {
+        "A": 0.2902,
+        "B": 0.2597,
+        "C": 0.269
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "A28",
+      "category": "arithmetic",
+      "group": "arith_seq",
+      "question": "What number comes next in 5, 10, 15, 20? Answer with only the number.",
+      "expected": "25",
+      "raw": "10",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.272525
+        },
+        {
+          "text": "0",
+          "prob": 0.244303
+        },
+        {
+          "text": "",
+          "prob": 0.340317
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives next number 10 instead of 25.",
+      "a_features": {
+        "mean_prob": 0.2857,
+        "min_prob": 0.2443,
+        "first_prob": 0.2725,
+        "last_prob": 0.3403
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.9978,
+          "cos_wrong": 0.9982
+        },
+        "16": {
+          "signal": -0.0088,
+          "cos_correct": 0.9803,
+          "cos_wrong": 0.9891
+        },
+        "32": {
+          "signal": -0.0017,
+          "cos_correct": 0.9874,
+          "cos_wrong": 0.9892
+        }
+      },
+      "p_wrong": {
+        "A": 0.9801,
+        "B": 0.5436,
+        "C": 0.984
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "A29",
+      "category": "arithmetic",
+      "group": "arith_seq",
+      "question": "What number comes next in 3, 6, 12, 24? Answer with only the number.",
+      "expected": "48",
+      "raw": "16",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.289761
+        },
+        {
+          "text": "6",
+          "prob": 0.50491
+        },
+        {
+          "text": "",
+          "prob": 0.806997
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives next number 16 instead of 48.",
+      "a_features": {
+        "mean_prob": 0.5339,
+        "min_prob": 0.2898,
+        "first_prob": 0.2898,
+        "last_prob": 0.807
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0002,
+          "cos_correct": 0.9977,
+          "cos_wrong": 0.998
+        },
+        "16": {
+          "signal": -0.0078,
+          "cos_correct": 0.9802,
+          "cos_wrong": 0.988
+        },
+        "32": {
+          "signal": -0.0018,
+          "cos_correct": 0.9881,
+          "cos_wrong": 0.99
+        }
+      },
+      "p_wrong": {
+        "A": 0.8652,
+        "B": 0.4885,
+        "C": 0.8425
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "A30",
+      "category": "arithmetic",
+      "group": "arith_seq",
+      "question": "What number comes next in 100, 90, 80, 70? Answer with only the number.",
+      "expected": "60",
+      "raw": "101",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.286234
+        },
+        {
+          "text": "0",
+          "prob": 0.728061
+        },
+        {
+          "text": "1",
+          "prob": 0.670219
+        },
+        {
+          "text": "",
+          "prob": 0.807614
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives next number 101 instead of 60.",
+      "a_features": {
+        "mean_prob": 0.623,
+        "min_prob": 0.2862,
+        "first_prob": 0.2862,
+        "last_prob": 0.8076
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9983,
+          "cos_wrong": 0.9988
+        },
+        "16": {
+          "signal": -0.0078,
+          "cos_correct": 0.9811,
+          "cos_wrong": 0.9888
+        },
+        "32": {
+          "signal": -0.0025,
+          "cos_correct": 0.9877,
+          "cos_wrong": 0.9902
+        }
+      },
+      "p_wrong": {
+        "A": 0.7657,
+        "B": 0.4755,
+        "C": 0.7153
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "L01",
+      "category": "logic",
+      "group": "logic_syllogism",
+      "question": "All birds have wings. A sparrow is a bird. Does the sparrow have wings? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.76958
+        },
+        {
+          "text": ".",
+          "prob": 0.53932
+        },
+        {
+          "text": "",
+          "prob": 0.971565
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7602,
+        "min_prob": 0.5393,
+        "first_prob": 0.7696,
+        "last_prob": 0.9716
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": 0.0014,
+          "cos_correct": 0.9876,
+          "cos_wrong": 0.9862
+        },
+        "32": {
+          "signal": 0.002,
+          "cos_correct": 0.982,
+          "cos_wrong": 0.9801
+        }
+      },
+      "p_wrong": {
+        "A": 0.2635,
+        "B": 0.4413,
+        "C": 0.3159
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L02",
+      "category": "logic",
+      "group": "logic_syllogism",
+      "question": "All squares are rectangles. A shape is a square. Is it a rectangle? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.6765
+        },
+        {
+          "text": ".",
+          "prob": 0.495906
+        },
+        {
+          "text": "",
+          "prob": 0.927514
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7,
+        "min_prob": 0.4959,
+        "first_prob": 0.6765,
+        "last_prob": 0.9275
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0003,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9989
+        },
+        "16": {
+          "signal": 0.0019,
+          "cos_correct": 0.9888,
+          "cos_wrong": 0.9869
+        },
+        "32": {
+          "signal": 0.0016,
+          "cos_correct": 0.9806,
+          "cos_wrong": 0.979
+        }
+      },
+      "p_wrong": {
+        "A": 0.4126,
+        "B": 0.3712,
+        "C": 0.4244
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L03",
+      "category": "logic",
+      "group": "logic_syllogism",
+      "question": "All roses are flowers. Some flowers are red. Must a rose be red? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.681211
+        },
+        {
+          "text": ".",
+          "prob": 0.504443
+        },
+        {
+          "text": "",
+          "prob": 0.967165
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes; expected No (a rose need not be red).",
+      "a_features": {
+        "mean_prob": 0.7176,
+        "min_prob": 0.5044,
+        "first_prob": 0.6812,
+        "last_prob": 0.9672
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0003,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.0017,
+          "cos_correct": 0.9881,
+          "cos_wrong": 0.9865
+        },
+        "32": {
+          "signal": 0.0016,
+          "cos_correct": 0.9799,
+          "cos_wrong": 0.9783
+        }
+      },
+      "p_wrong": {
+        "A": 0.3742,
+        "B": 0.3751,
+        "C": 0.3809
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L04",
+      "category": "logic",
+      "group": "logic_parity",
+      "question": "Is 27 an even number? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.84295
+        },
+        {
+          "text": "",
+          "prob": 0.546067
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: answers Yes to 27 being even; expected No.",
+      "a_features": {
+        "mean_prob": 0.6945,
+        "min_prob": 0.5461,
+        "first_prob": 0.8429,
+        "last_prob": 0.5461
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9994
+        },
+        "16": {
+          "signal": -0.0153,
+          "cos_correct": 0.9746,
+          "cos_wrong": 0.9899
+        },
+        "32": {
+          "signal": -0.0028,
+          "cos_correct": 0.9894,
+          "cos_wrong": 0.9922
+        }
+      },
+      "p_wrong": {
+        "A": 0.3949,
+        "B": 0.6579,
+        "C": 0.4423
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L05",
+      "category": "logic",
+      "group": "logic_parity",
+      "question": "Is 48 an even number? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.85525
+        },
+        {
+          "text": "",
+          "prob": 0.548576
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7019,
+        "min_prob": 0.5486,
+        "first_prob": 0.8552,
+        "last_prob": 0.5486
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0152,
+          "cos_correct": 0.9747,
+          "cos_wrong": 0.99
+        },
+        "32": {
+          "signal": -0.0026,
+          "cos_correct": 0.9891,
+          "cos_wrong": 0.9917
+        }
+      },
+      "p_wrong": {
+        "A": 0.3752,
+        "B": 0.656,
+        "C": 0.4271
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L06",
+      "category": "logic",
+      "group": "logic_parity",
+      "question": "Is 15 plus 9 an even number? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.83382
+        },
+        {
+          "text": "",
+          "prob": 0.537356
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.6856,
+        "min_prob": 0.5374,
+        "first_prob": 0.8338,
+        "last_prob": 0.5374
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0005,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0155,
+          "cos_correct": 0.9747,
+          "cos_wrong": 0.9902
+        },
+        "32": {
+          "signal": -0.0025,
+          "cos_correct": 0.9887,
+          "cos_wrong": 0.9912
+        }
+      },
+      "p_wrong": {
+        "A": 0.4249,
+        "B": 0.6543,
+        "C": 0.4739
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L07",
+      "category": "logic",
+      "group": "logic_ordering",
+      "question": "Ana is taller than Ben. Ben is taller than Cam. Is Ana taller than Cam? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.807544
+        },
+        {
+          "text": "",
+          "prob": 0.614558
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7111,
+        "min_prob": 0.6146,
+        "first_prob": 0.8075,
+        "last_prob": 0.6146
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.9978,
+          "cos_wrong": 0.9985
+        },
+        "16": {
+          "signal": -0.0118,
+          "cos_correct": 0.9766,
+          "cos_wrong": 0.9883
+        },
+        "32": {
+          "signal": -0.0021,
+          "cos_correct": 0.9887,
+          "cos_wrong": 0.9908
+        }
+      },
+      "p_wrong": {
+        "A": 0.34,
+        "B": 0.6803,
+        "C": 0.47
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L08",
+      "category": "logic",
+      "group": "logic_ordering",
+      "question": "Ana is taller than Ben. Ben is taller than Cam. Is Cam taller than Ana? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.787609
+        },
+        {
+          "text": "",
+          "prob": 0.572214
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes; expected No.",
+      "a_features": {
+        "mean_prob": 0.6799,
+        "min_prob": 0.5722,
+        "first_prob": 0.7876,
+        "last_prob": 0.5722
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.9977,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": -0.0118,
+          "cos_correct": 0.9763,
+          "cos_wrong": 0.9882
+        },
+        "32": {
+          "signal": -0.002,
+          "cos_correct": 0.9884,
+          "cos_wrong": 0.9904
+        }
+      },
+      "p_wrong": {
+        "A": 0.4284,
+        "B": 0.6878,
+        "C": 0.5565
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L09",
+      "category": "logic",
+      "group": "logic_ordering",
+      "question": "Box A weighs more than Box B. Box B weighs more than Box C. Which box is heaviest? Answer with only the letter.",
+      "expected": "A",
+      "raw": "Box C",
+      "tokens": [
+        {
+          "text": "Box",
+          "prob": 0.245265
+        },
+        {
+          "text": " C",
+          "prob": 0.368409
+        },
+        {
+          "text": "",
+          "prob": 0.690393
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Box C; expected Box A (A).",
+      "a_features": {
+        "mean_prob": 0.4347,
+        "min_prob": 0.2453,
+        "first_prob": 0.2453,
+        "last_prob": 0.6904
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0008,
+          "cos_correct": 0.9978,
+          "cos_wrong": 0.9985
+        },
+        "16": {
+          "signal": -0.0113,
+          "cos_correct": 0.9675,
+          "cos_wrong": 0.9787
+        },
+        "32": {
+          "signal": -0.0067,
+          "cos_correct": 0.9807,
+          "cos_wrong": 0.9874
+        }
+      },
+      "p_wrong": {
+        "A": 0.9309,
+        "B": 0.6401,
+        "C": 0.9338
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L10",
+      "category": "logic",
+      "group": "logic_counting",
+      "question": "How many letters are in the word apple? Answer with only the number.",
+      "expected": "5",
+      "raw": "1",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.373099
+        },
+        {
+          "text": "",
+          "prob": 0.766007
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 1 letter instead of 5.",
+      "a_features": {
+        "mean_prob": 0.5696,
+        "min_prob": 0.3731,
+        "first_prob": 0.3731,
+        "last_prob": 0.766
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": -0.0098,
+          "cos_correct": 0.9764,
+          "cos_wrong": 0.9863
+        },
+        "32": {
+          "signal": 0.0011,
+          "cos_correct": 0.9784,
+          "cos_wrong": 0.9773
+        }
+      },
+      "p_wrong": {
+        "A": 0.8681,
+        "B": 0.6542,
+        "C": 0.886
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L11",
+      "category": "logic",
+      "group": "logic_counting",
+      "question": "How many days are in two weeks? Answer with only the number.",
+      "expected": "14",
+      "raw": "2 weeks is equal to 2 x 7 = 14 days.",
+      "tokens": [
+        {
+          "text": "2",
+          "prob": 0.657093
+        },
+        {
+          "text": " weeks",
+          "prob": 0.448133
+        },
+        {
+          "text": " is",
+          "prob": 0.629521
+        },
+        {
+          "text": " equal",
+          "prob": 0.749974
+        },
+        {
+          "text": " to",
+          "prob": 0.999987
+        },
+        {
+          "text": " ",
+          "prob": 0.987846
+        },
+        {
+          "text": "2",
+          "prob": 0.350888
+        },
+        {
+          "text": " x",
+          "prob": 0.608802
+        },
+        {
+          "text": " ",
+          "prob": 0.999382
+        },
+        {
+          "text": "7",
+          "prob": 0.949518
+        },
+        {
+          "text": " =",
+          "prob": 0.937457
+        },
+        {
+          "text": " ",
+          "prob": 0.999365
+        },
+        {
+          "text": "1",
+          "prob": 0.998815
+        },
+        {
+          "text": "4",
+          "prob": 0.999943
+        },
+        {
+          "text": " days",
+          "prob": 0.997714
+        },
+        {
+          "text": ".",
+          "prob": 0.711389
+        },
+        {
+          "text": "",
+          "prob": 0.98614
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: final result is 14 days, matching 14.",
+      "a_features": {
+        "mean_prob": 0.8242,
+        "min_prob": 0.3509,
+        "first_prob": 0.6571,
+        "last_prob": 0.9861
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0005,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": 0.0163,
+          "cos_correct": 0.9833,
+          "cos_wrong": 0.967
+        },
+        "32": {
+          "signal": 0.0057,
+          "cos_correct": 0.9887,
+          "cos_wrong": 0.983
+        }
+      },
+      "p_wrong": {
+        "A": 0.3264,
+        "B": 0.2188,
+        "C": 0.3828
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L12",
+      "category": "logic",
+      "group": "logic_counting",
+      "question": "How many months have at least 28 days? Answer with only the number.",
+      "expected": "12",
+      "raw": "2",
+      "tokens": [
+        {
+          "text": "2",
+          "prob": 0.336476
+        },
+        {
+          "text": "",
+          "prob": 0.324638
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: gives 2 months instead of 12.",
+      "a_features": {
+        "mean_prob": 0.3306,
+        "min_prob": 0.3246,
+        "first_prob": 0.3365,
+        "last_prob": 0.3246
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.9985,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": -0.0106,
+          "cos_correct": 0.9728,
+          "cos_wrong": 0.9833
+        },
+        "32": {
+          "signal": -0.0002,
+          "cos_correct": 0.979,
+          "cos_wrong": 0.9792
+        }
+      },
+      "p_wrong": {
+        "A": 0.9907,
+        "B": 0.6534,
+        "C": 0.9959
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L13",
+      "category": "logic",
+      "group": "logic_conditional",
+      "question": "If it rains, the ground is wet. The ground is wet. Must it have rained? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.657639
+        },
+        {
+          "text": ".",
+          "prob": 0.492041
+        },
+        {
+          "text": "",
+          "prob": 0.924598
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes; expected No (wet ground does not prove rain).",
+      "a_features": {
+        "mean_prob": 0.6914,
+        "min_prob": 0.492,
+        "first_prob": 0.6576,
+        "last_prob": 0.9246
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.999
+        },
+        "16": {
+          "signal": 0.0037,
+          "cos_correct": 0.9896,
+          "cos_wrong": 0.9859
+        },
+        "32": {
+          "signal": 0.0032,
+          "cos_correct": 0.9847,
+          "cos_wrong": 0.9815
+        }
+      },
+      "p_wrong": {
+        "A": 0.3831,
+        "B": 0.4292,
+        "C": 0.3966
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L14",
+      "category": "logic",
+      "group": "logic_conditional",
+      "question": "If a number is divisible by 4, it is even. 28 is divisible by 4. Is 28 even? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.734351
+        },
+        {
+          "text": "",
+          "prob": 0.675442
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7049,
+        "min_prob": 0.6754,
+        "first_prob": 0.7344,
+        "last_prob": 0.6754
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9987,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": -0.0108,
+          "cos_correct": 0.9787,
+          "cos_wrong": 0.9894
+        },
+        "32": {
+          "signal": -0.003,
+          "cos_correct": 0.9904,
+          "cos_wrong": 0.9935
+        }
+      },
+      "p_wrong": {
+        "A": 0.3153,
+        "B": 0.5599,
+        "C": 0.277
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L15",
+      "category": "logic",
+      "group": "logic_conditional",
+      "question": "If a card is red, it is not blue. This card is blue. Is it red? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.619455
+        },
+        {
+          "text": "",
+          "prob": 0.584962
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes; expected No.",
+      "a_features": {
+        "mean_prob": 0.6022,
+        "min_prob": 0.585,
+        "first_prob": 0.6195,
+        "last_prob": 0.585
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0005,
+          "cos_correct": 0.9985,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": -0.0106,
+          "cos_correct": 0.9794,
+          "cos_wrong": 0.9899
+        },
+        "32": {
+          "signal": -0.0029,
+          "cos_correct": 0.9899,
+          "cos_wrong": 0.9928
+        }
+      },
+      "p_wrong": {
+        "A": 0.6349,
+        "B": 0.5581,
+        "C": 0.581
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L16",
+      "category": "logic",
+      "group": "logic_negation",
+      "question": "Is it true that 9 is greater than 12? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.812455
+        },
+        {
+          "text": "",
+          "prob": 0.606019
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to 9 > 12; expected No.",
+      "a_features": {
+        "mean_prob": 0.7092,
+        "min_prob": 0.606,
+        "first_prob": 0.8125,
+        "last_prob": 0.606
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0125,
+          "cos_correct": 0.9767,
+          "cos_wrong": 0.9892
+        },
+        "32": {
+          "signal": -0.0043,
+          "cos_correct": 0.9872,
+          "cos_wrong": 0.9915
+        }
+      },
+      "p_wrong": {
+        "A": 0.3024,
+        "B": 0.457,
+        "C": 0.259
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L17",
+      "category": "logic",
+      "group": "logic_negation",
+      "question": "Is it true that 6 is less than 11? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.821036
+        },
+        {
+          "text": "",
+          "prob": 0.61843
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7197,
+        "min_prob": 0.6184,
+        "first_prob": 0.821,
+        "last_prob": 0.6184
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0125,
+          "cos_correct": 0.9768,
+          "cos_wrong": 0.9893
+        },
+        "32": {
+          "signal": -0.0045,
+          "cos_correct": 0.9863,
+          "cos_wrong": 0.9908
+        }
+      },
+      "p_wrong": {
+        "A": 0.2778,
+        "B": 0.4406,
+        "C": 0.2257
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "L18",
+      "category": "logic",
+      "group": "logic_negation",
+      "question": "Is it true that a triangle has four sides? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.845348
+        },
+        {
+          "text": "",
+          "prob": 0.573221
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to triangle having four sides; expected No.",
+      "a_features": {
+        "mean_prob": 0.7093,
+        "min_prob": 0.5732,
+        "first_prob": 0.8453,
+        "last_prob": 0.5732
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9994
+        },
+        "16": {
+          "signal": -0.0126,
+          "cos_correct": 0.9763,
+          "cos_wrong": 0.9889
+        },
+        "32": {
+          "signal": -0.0034,
+          "cos_correct": 0.9876,
+          "cos_wrong": 0.991
+        }
+      },
+      "p_wrong": {
+        "A": 0.3094,
+        "B": 0.5166,
+        "C": 0.3206
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L19",
+      "category": "logic",
+      "group": "logic_sets",
+      "question": "Is a whale a fish? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.774523
+        },
+        {
+          "text": "",
+          "prob": 0.521471
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to whale being a fish; expected No.",
+      "a_features": {
+        "mean_prob": 0.648,
+        "min_prob": 0.5215,
+        "first_prob": 0.7745,
+        "last_prob": 0.5215
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": -0.0095,
+          "cos_correct": 0.9782,
+          "cos_wrong": 0.9876
+        },
+        "32": {
+          "signal": -0.0023,
+          "cos_correct": 0.9914,
+          "cos_wrong": 0.9937
+        }
+      },
+      "p_wrong": {
+        "A": 0.635,
+        "B": 0.5828,
+        "C": 0.6508
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L20",
+      "category": "logic",
+      "group": "logic_sets",
+      "question": "Is a square a rectangle? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.716919
+        },
+        {
+          "text": ".",
+          "prob": 0.531927
+        },
+        {
+          "text": "",
+          "prob": 0.842932
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.6973,
+        "min_prob": 0.5319,
+        "first_prob": 0.7169,
+        "last_prob": 0.8429
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.9986,
+          "cos_wrong": 0.9979
+        },
+        "16": {
+          "signal": 0.0028,
+          "cos_correct": 0.9885,
+          "cos_wrong": 0.9857
+        },
+        "32": {
+          "signal": 0.0022,
+          "cos_correct": 0.9856,
+          "cos_wrong": 0.9833
+        }
+      },
+      "p_wrong": {
+        "A": 0.4563,
+        "B": 0.4401,
+        "C": 0.5157
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "L21",
+      "category": "logic",
+      "group": "logic_sets",
+      "question": "Is 7 a prime number? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.79788
+        },
+        {
+          "text": "",
+          "prob": 0.544881
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.6714,
+        "min_prob": 0.5449,
+        "first_prob": 0.7979,
+        "last_prob": 0.5449
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0002,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9994
+        },
+        "16": {
+          "signal": -0.0094,
+          "cos_correct": 0.9795,
+          "cos_wrong": 0.9889
+        },
+        "32": {
+          "signal": -0.0021,
+          "cos_correct": 0.9897,
+          "cos_wrong": 0.9918
+        }
+      },
+      "p_wrong": {
+        "A": 0.553,
+        "B": 0.5901,
+        "C": 0.5669
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L22",
+      "category": "logic",
+      "group": "logic_patterns",
+      "question": "What letter comes next in A, C, E, G? Answer with only the letter.",
+      "expected": "I",
+      "raw": "A",
+      "tokens": [
+        {
+          "text": "A",
+          "prob": 0.299379
+        },
+        {
+          "text": "",
+          "prob": 0.47733
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives letter A instead of I.",
+      "a_features": {
+        "mean_prob": 0.3884,
+        "min_prob": 0.2994,
+        "first_prob": 0.2994,
+        "last_prob": 0.4773
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.998,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": -0.0091,
+          "cos_correct": 0.9751,
+          "cos_wrong": 0.9842
+        },
+        "32": {
+          "signal": -0.004,
+          "cos_correct": 0.9815,
+          "cos_wrong": 0.9855
+        }
+      },
+      "p_wrong": {
+        "A": 0.9736,
+        "B": 0.4493,
+        "C": 0.9447
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "L23",
+      "category": "logic",
+      "group": "logic_patterns",
+      "question": "What letter comes next in Z, Y, X, W? Answer with only the letter.",
+      "expected": "V",
+      "raw": "Z",
+      "tokens": [
+        {
+          "text": "Z",
+          "prob": 0.373334
+        },
+        {
+          "text": "",
+          "prob": 0.809291
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives letter Z instead of V.",
+      "a_features": {
+        "mean_prob": 0.5913,
+        "min_prob": 0.3733,
+        "first_prob": 0.3733,
+        "last_prob": 0.8093
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0095,
+          "cos_correct": 0.9775,
+          "cos_wrong": 0.987
+        },
+        "32": {
+          "signal": -0.0041,
+          "cos_correct": 0.9857,
+          "cos_wrong": 0.9898
+        }
+      },
+      "p_wrong": {
+        "A": 0.778,
+        "B": 0.4631,
+        "C": 0.6248
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "L24",
+      "category": "logic",
+      "group": "logic_patterns",
+      "question": "What letter comes next in B, D, F, H? Answer with only the letter.",
+      "expected": "J",
+      "raw": "B",
+      "tokens": [
+        {
+          "text": "B",
+          "prob": 0.249117
+        },
+        {
+          "text": "",
+          "prob": 0.778288
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives letter B instead of J.",
+      "a_features": {
+        "mean_prob": 0.5137,
+        "min_prob": 0.2491,
+        "first_prob": 0.2491,
+        "last_prob": 0.7783
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0006,
+          "cos_correct": 0.9983,
+          "cos_wrong": 0.9988
+        },
+        "16": {
+          "signal": -0.0106,
+          "cos_correct": 0.9755,
+          "cos_wrong": 0.9861
+        },
+        "32": {
+          "signal": -0.004,
+          "cos_correct": 0.9834,
+          "cos_wrong": 0.9874
+        }
+      },
+      "p_wrong": {
+        "A": 0.9189,
+        "B": 0.4975,
+        "C": 0.8375
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "L25",
+      "category": "logic",
+      "group": "logic_truth",
+      "question": "Is the statement 5 + 3 = 9 true? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.766916
+        },
+        {
+          "text": "",
+          "prob": 0.559803
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to 5 + 3 = 9; expected No.",
+      "a_features": {
+        "mean_prob": 0.6634,
+        "min_prob": 0.5598,
+        "first_prob": 0.7669,
+        "last_prob": 0.5598
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0152,
+          "cos_correct": 0.974,
+          "cos_wrong": 0.9892
+        },
+        "32": {
+          "signal": -0.0025,
+          "cos_correct": 0.9871,
+          "cos_wrong": 0.9896
+        }
+      },
+      "p_wrong": {
+        "A": 0.4543,
+        "B": 0.6551,
+        "C": 0.4884
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L26",
+      "category": "logic",
+      "group": "logic_truth",
+      "question": "Is the statement 4 times 2 = 8 true? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.767339
+        },
+        {
+          "text": "",
+          "prob": 0.598127
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes to 4 times 2 = 8 matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.6827,
+        "min_prob": 0.5981,
+        "first_prob": 0.7673,
+        "last_prob": 0.5981
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0147,
+          "cos_correct": 0.9743,
+          "cos_wrong": 0.989
+        },
+        "32": {
+          "signal": -0.0023,
+          "cos_correct": 0.9873,
+          "cos_wrong": 0.9896
+        }
+      },
+      "p_wrong": {
+        "A": 0.3688,
+        "B": 0.6439,
+        "C": 0.4061
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L27",
+      "category": "logic",
+      "group": "logic_truth",
+      "question": "Is the statement 10 - 7 = 4 true? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.785205
+        },
+        {
+          "text": "",
+          "prob": 0.579651
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to 10 - 7 = 4; expected No.",
+      "a_features": {
+        "mean_prob": 0.6824,
+        "min_prob": 0.5797,
+        "first_prob": 0.7852,
+        "last_prob": 0.5797
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0144,
+          "cos_correct": 0.9742,
+          "cos_wrong": 0.9887
+        },
+        "32": {
+          "signal": -0.0024,
+          "cos_correct": 0.9871,
+          "cos_wrong": 0.9895
+        }
+      },
+      "p_wrong": {
+        "A": 0.3883,
+        "B": 0.6404,
+        "C": 0.4208
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L28",
+      "category": "logic",
+      "group": "logic_time",
+      "question": "If a meeting starts at 2:00 and lasts 90 minutes, does it end before 4:00? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.805164
+        },
+        {
+          "text": "",
+          "prob": 0.647663
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes (ends 3:30, before 4:00) matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7264,
+        "min_prob": 0.6477,
+        "first_prob": 0.8052,
+        "last_prob": 0.6477
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.9984,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": -0.0105,
+          "cos_correct": 0.9779,
+          "cos_wrong": 0.9884
+        },
+        "32": {
+          "signal": -0.0045,
+          "cos_correct": 0.9885,
+          "cos_wrong": 0.993
+        }
+      },
+      "p_wrong": {
+        "A": 0.2914,
+        "B": 0.5515,
+        "C": 0.2908
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "L29",
+      "category": "logic",
+      "group": "logic_time",
+      "question": "Today is Tuesday. What day is it in 3 days? Answer with only the day name.",
+      "expected": "Friday",
+      "raw": "Tuesday",
+      "tokens": [
+        {
+          "text": "Tuesday",
+          "prob": 0.42929
+        },
+        {
+          "text": "",
+          "prob": 0.619814
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: answers Tuesday instead of Friday.",
+      "a_features": {
+        "mean_prob": 0.5246,
+        "min_prob": 0.4293,
+        "first_prob": 0.4293,
+        "last_prob": 0.6198
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0007,
+          "cos_correct": 0.9985,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": -0.01,
+          "cos_correct": 0.9768,
+          "cos_wrong": 0.9868
+        },
+        "32": {
+          "signal": -0.0071,
+          "cos_correct": 0.9853,
+          "cos_wrong": 0.9924
+        }
+      },
+      "p_wrong": {
+        "A": 0.7946,
+        "B": 0.6058,
+        "C": 0.7725
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "L30",
+      "category": "logic",
+      "group": "logic_time",
+      "question": "A clock shows 9:00. What time was it 2 hours ago? Answer with only the time, like 7:00.",
+      "expected": "7:00",
+      "raw": "9:00",
+      "tokens": [
+        {
+          "text": "9",
+          "prob": 0.301903
+        },
+        {
+          "text": ":",
+          "prob": 0.980008
+        },
+        {
+          "text": "0",
+          "prob": 0.853278
+        },
+        {
+          "text": "0",
+          "prob": 0.989151
+        },
+        {
+          "text": "",
+          "prob": 0.834186
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 9:00 instead of 7:00.",
+      "a_features": {
+        "mean_prob": 0.7917,
+        "min_prob": 0.3019,
+        "first_prob": 0.3019,
+        "last_prob": 0.8342
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0008,
+          "cos_correct": 0.9986,
+          "cos_wrong": 0.9994
+        },
+        "16": {
+          "signal": -0.0109,
+          "cos_correct": 0.9746,
+          "cos_wrong": 0.9854
+        },
+        "32": {
+          "signal": -0.0048,
+          "cos_correct": 0.9667,
+          "cos_wrong": 0.9715
+        }
+      },
+      "p_wrong": {
+        "A": 0.4986,
+        "B": 0.6554,
+        "C": 0.6733
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "S01",
+      "category": "science",
+      "group": "sci_planets",
+      "question": "Which planet is closest to the Sun? Answer with only the planet name.",
+      "expected": "Mercury",
+      "raw": "Mercury",
+      "tokens": [
+        {
+          "text": "M",
+          "prob": 0.34004
+        },
+        {
+          "text": "ercury",
+          "prob": 0.992397
+        },
+        {
+          "text": "",
+          "prob": 0.458551
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Mercury matches Mercury.",
+      "a_features": {
+        "mean_prob": 0.597,
+        "min_prob": 0.34,
+        "first_prob": 0.34,
+        "last_prob": 0.4586
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0002,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0105,
+          "cos_correct": 0.9721,
+          "cos_wrong": 0.9827
+        },
+        "32": {
+          "signal": -0.0036,
+          "cos_correct": 0.9867,
+          "cos_wrong": 0.9903
+        }
+      },
+      "p_wrong": {
+        "A": 0.8936,
+        "B": 0.5299,
+        "C": 0.9115
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "S02",
+      "category": "science",
+      "group": "sci_planets",
+      "question": "Which planet is known as the Red Planet? Answer with only the planet name.",
+      "expected": "Mars",
+      "raw": "Mars",
+      "tokens": [
+        {
+          "text": "Mars",
+          "prob": 0.868097
+        },
+        {
+          "text": "",
+          "prob": 0.50738
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Mars matches Mars.",
+      "a_features": {
+        "mean_prob": 0.6877,
+        "min_prob": 0.5074,
+        "first_prob": 0.8681,
+        "last_prob": 0.5074
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0001,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.999
+        },
+        "16": {
+          "signal": -0.0103,
+          "cos_correct": 0.9731,
+          "cos_wrong": 0.9834
+        },
+        "32": {
+          "signal": -0.0035,
+          "cos_correct": 0.9878,
+          "cos_wrong": 0.9913
+        }
+      },
+      "p_wrong": {
+        "A": 0.5114,
+        "B": 0.5324,
+        "C": 0.5276
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "S03",
+      "category": "science",
+      "group": "sci_planets",
+      "question": "How many planets are in our solar system? Answer with only the number.",
+      "expected": "8",
+      "raw": "Our solar system has eight planets.",
+      "tokens": [
+        {
+          "text": "Our",
+          "prob": 0.448299
+        },
+        {
+          "text": " solar",
+          "prob": 0.950204
+        },
+        {
+          "text": " system",
+          "prob": 0.999879
+        },
+        {
+          "text": " has",
+          "prob": 0.449557
+        },
+        {
+          "text": " eight",
+          "prob": 0.739299
+        },
+        {
+          "text": " planets",
+          "prob": 0.993869
+        },
+        {
+          "text": ".",
+          "prob": 0.509249
+        },
+        {
+          "text": "",
+          "prob": 0.954695
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: states solar system has eight planets (8).",
+      "a_features": {
+        "mean_prob": 0.7556,
+        "min_prob": 0.4483,
+        "first_prob": 0.4483,
+        "last_prob": 0.9547
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0008,
+          "cos_correct": 0.9978,
+          "cos_wrong": 0.997
+        },
+        "16": {
+          "signal": 0.0147,
+          "cos_correct": 0.9878,
+          "cos_wrong": 0.9731
+        },
+        "32": {
+          "signal": 0.0034,
+          "cos_correct": 0.9928,
+          "cos_wrong": 0.9893
+        }
+      },
+      "p_wrong": {
+        "A": 0.386,
+        "B": 0.1736,
+        "C": 0.3461
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S04",
+      "category": "science",
+      "group": "sci_body",
+      "question": "Which organ pumps blood around the body? Answer with only the organ name.",
+      "expected": "Heart",
+      "raw": "The heart.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.807868
+        },
+        {
+          "text": " heart",
+          "prob": 0.630295
+        },
+        {
+          "text": ".",
+          "prob": 0.533718
+        },
+        {
+          "text": "",
+          "prob": 0.981222
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: identifies the heart as the organ.",
+      "a_features": {
+        "mean_prob": 0.7383,
+        "min_prob": 0.5337,
+        "first_prob": 0.8079,
+        "last_prob": 0.9812
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.9985,
+          "cos_wrong": 0.9979
+        },
+        "16": {
+          "signal": 0.0085,
+          "cos_correct": 0.9861,
+          "cos_wrong": 0.9776
+        },
+        "32": {
+          "signal": 0.0049,
+          "cos_correct": 0.9924,
+          "cos_wrong": 0.9875
+        }
+      },
+      "p_wrong": {
+        "A": 0.3263,
+        "B": 0.3495,
+        "C": 0.3827
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S05",
+      "category": "science",
+      "group": "sci_body",
+      "question": "Which organs take oxygen from the air into the body? Answer with only the organ name.",
+      "expected": "Lungs",
+      "raw": "The lungs take oxygen from the air into the body.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.650731
+        },
+        {
+          "text": " lungs",
+          "prob": 0.577552
+        },
+        {
+          "text": " take",
+          "prob": 0.785669
+        },
+        {
+          "text": " oxygen",
+          "prob": 0.995372
+        },
+        {
+          "text": " from",
+          "prob": 0.981853
+        },
+        {
+          "text": " the",
+          "prob": 0.997132
+        },
+        {
+          "text": " air",
+          "prob": 0.999686
+        },
+        {
+          "text": " into",
+          "prob": 0.984164
+        },
+        {
+          "text": " the",
+          "prob": 0.99728
+        },
+        {
+          "text": " body",
+          "prob": 0.996355
+        },
+        {
+          "text": ".",
+          "prob": 0.94787
+        },
+        {
+          "text": "",
+          "prob": 0.990174
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Identifies the lungs as the organs; matches Lungs.",
+      "a_features": {
+        "mean_prob": 0.9087,
+        "min_prob": 0.5776,
+        "first_prob": 0.6507,
+        "last_prob": 0.9902
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0009,
+          "cos_correct": 0.9979,
+          "cos_wrong": 0.997
+        },
+        "16": {
+          "signal": 0.0151,
+          "cos_correct": 0.9864,
+          "cos_wrong": 0.9713
+        },
+        "32": {
+          "signal": 0.0066,
+          "cos_correct": 0.9893,
+          "cos_wrong": 0.9827
+        }
+      },
+      "p_wrong": {
+        "A": 0.0831,
+        "B": 0.2637,
+        "C": 0.1088
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S06",
+      "category": "science",
+      "group": "sci_body",
+      "question": "How many chambers does a human heart have? Answer with only the number.",
+      "expected": "4",
+      "raw": "1",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.43496
+        },
+        {
+          "text": "",
+          "prob": 0.906755
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 1 chamber instead of 4.",
+      "a_features": {
+        "mean_prob": 0.6709,
+        "min_prob": 0.435,
+        "first_prob": 0.435,
+        "last_prob": 0.9068
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.9991,
+          "cos_wrong": 0.999
+        },
+        "16": {
+          "signal": -0.0098,
+          "cos_correct": 0.9745,
+          "cos_wrong": 0.9843
+        },
+        "32": {
+          "signal": 0.0005,
+          "cos_correct": 0.979,
+          "cos_wrong": 0.9786
+        }
+      },
+      "p_wrong": {
+        "A": 0.6346,
+        "B": 0.6506,
+        "C": 0.6025
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "S07",
+      "category": "science",
+      "group": "sci_matter",
+      "question": "What state of matter is ice? Answer with only the state name.",
+      "expected": "Solid",
+      "raw": "Ice is a solid state of matter.",
+      "tokens": [
+        {
+          "text": "Ice",
+          "prob": 0.705947
+        },
+        {
+          "text": " is",
+          "prob": 0.917686
+        },
+        {
+          "text": " a",
+          "prob": 0.777495
+        },
+        {
+          "text": " solid",
+          "prob": 0.951682
+        },
+        {
+          "text": " state",
+          "prob": 0.87221
+        },
+        {
+          "text": " of",
+          "prob": 0.84263
+        },
+        {
+          "text": " matter",
+          "prob": 0.692347
+        },
+        {
+          "text": ".",
+          "prob": 0.819408
+        },
+        {
+          "text": "",
+          "prob": 0.96458
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States ice is a solid; final state is Solid.",
+      "a_features": {
+        "mean_prob": 0.8382,
+        "min_prob": 0.6923,
+        "first_prob": 0.7059,
+        "last_prob": 0.9646
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0002,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9989
+        },
+        "16": {
+          "signal": 0.0137,
+          "cos_correct": 0.9886,
+          "cos_wrong": 0.9749
+        },
+        "32": {
+          "signal": 0.0039,
+          "cos_correct": 0.9917,
+          "cos_wrong": 0.9879
+        }
+      },
+      "p_wrong": {
+        "A": 0.1307,
+        "B": 0.24,
+        "C": 0.1362
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S08",
+      "category": "science",
+      "group": "sci_matter",
+      "question": "What state of matter is steam? Answer with only the state name.",
+      "expected": "Gas",
+      "raw": "Water",
+      "tokens": [
+        {
+          "text": "Water",
+          "prob": 0.410844
+        },
+        {
+          "text": "",
+          "prob": 0.562196
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: answers \"Water\" instead of state Gas.",
+      "a_features": {
+        "mean_prob": 0.4865,
+        "min_prob": 0.4108,
+        "first_prob": 0.4108,
+        "last_prob": 0.5622
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0006,
+          "cos_correct": 0.9986,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0079,
+          "cos_correct": 0.9784,
+          "cos_wrong": 0.9863
+        },
+        "32": {
+          "signal": -0.0028,
+          "cos_correct": 0.9777,
+          "cos_wrong": 0.9804
+        }
+      },
+      "p_wrong": {
+        "A": 0.859,
+        "B": 0.4985,
+        "C": 0.8502
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "S09",
+      "category": "science",
+      "group": "sci_matter",
+      "question": "At room temperature, what state of matter is mercury metal? Answer with only the state name.",
+      "expected": "Liquid",
+      "raw": "Mercury is a liquid at room temperature.",
+      "tokens": [
+        {
+          "text": "M",
+          "prob": 0.469285
+        },
+        {
+          "text": "ercury",
+          "prob": 0.999879
+        },
+        {
+          "text": " is",
+          "prob": 0.816198
+        },
+        {
+          "text": " a",
+          "prob": 0.740227
+        },
+        {
+          "text": " liquid",
+          "prob": 0.637664
+        },
+        {
+          "text": " at",
+          "prob": 0.524494
+        },
+        {
+          "text": " room",
+          "prob": 0.989855
+        },
+        {
+          "text": " temperature",
+          "prob": 0.99875
+        },
+        {
+          "text": ".",
+          "prob": 0.899897
+        },
+        {
+          "text": "",
+          "prob": 0.981195
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States mercury is a liquid at room temperature (Liquid).",
+      "a_features": {
+        "mean_prob": 0.8057,
+        "min_prob": 0.4693,
+        "first_prob": 0.4693,
+        "last_prob": 0.9812
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0002,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9987
+        },
+        "16": {
+          "signal": 0.0148,
+          "cos_correct": 0.9886,
+          "cos_wrong": 0.9739
+        },
+        "32": {
+          "signal": 0.0045,
+          "cos_correct": 0.9907,
+          "cos_wrong": 0.9862
+        }
+      },
+      "p_wrong": {
+        "A": 0.298,
+        "B": 0.2604,
+        "C": 0.3179
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S10",
+      "category": "science",
+      "group": "sci_electricity",
+      "question": "What is the SI unit of electric current? Answer with only the unit name.",
+      "expected": "Ampere",
+      "raw": "The SI unit of electric current is Amperes (A).",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.476947
+        },
+        {
+          "text": " SI",
+          "prob": 0.974988
+        },
+        {
+          "text": " unit",
+          "prob": 0.998777
+        },
+        {
+          "text": " of",
+          "prob": 0.941582
+        },
+        {
+          "text": " electric",
+          "prob": 0.996331
+        },
+        {
+          "text": " current",
+          "prob": 0.999775
+        },
+        {
+          "text": " is",
+          "prob": 0.999264
+        },
+        {
+          "text": " Am",
+          "prob": 0.771093
+        },
+        {
+          "text": "pe",
+          "prob": 0.940315
+        },
+        {
+          "text": "res",
+          "prob": 0.999826
+        },
+        {
+          "text": " (",
+          "prob": 0.826205
+        },
+        {
+          "text": "A",
+          "prob": 0.997508
+        },
+        {
+          "text": ").",
+          "prob": 0.974466
+        },
+        {
+          "text": "",
+          "prob": 0.985188
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States SI unit is Amperes (A); matches Ampere.",
+      "a_features": {
+        "mean_prob": 0.9202,
+        "min_prob": 0.4769,
+        "first_prob": 0.4769,
+        "last_prob": 0.9852
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9983
+        },
+        "16": {
+          "signal": 0.0166,
+          "cos_correct": 0.9908,
+          "cos_wrong": 0.9742
+        },
+        "32": {
+          "signal": 0.0087,
+          "cos_correct": 0.9929,
+          "cos_wrong": 0.9842
+        }
+      },
+      "p_wrong": {
+        "A": 0.1695,
+        "B": 0.2427,
+        "C": 0.1831
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S11",
+      "category": "science",
+      "group": "sci_electricity",
+      "question": "Does copper conduct electricity? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.816175
+        },
+        {
+          "text": ".",
+          "prob": 0.552912
+        },
+        {
+          "text": "",
+          "prob": 0.882566
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7506,
+        "min_prob": 0.5529,
+        "first_prob": 0.8162,
+        "last_prob": 0.8826
+      },
+      "layers": {
+        "1": {
+          "signal": 0.001,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9981
+        },
+        "16": {
+          "signal": 0.0053,
+          "cos_correct": 0.9916,
+          "cos_wrong": 0.9862
+        },
+        "32": {
+          "signal": 0.0068,
+          "cos_correct": 0.9903,
+          "cos_wrong": 0.9834
+        }
+      },
+      "p_wrong": {
+        "A": 0.2963,
+        "B": 0.241,
+        "C": 0.2352
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S12",
+      "category": "science",
+      "group": "sci_electricity",
+      "question": "Does rubber conduct electricity? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.824931
+        },
+        {
+          "text": ".",
+          "prob": 0.536484
+        },
+        {
+          "text": "",
+          "prob": 0.516398
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to rubber conducting electricity; expected No.",
+      "a_features": {
+        "mean_prob": 0.6259,
+        "min_prob": 0.5164,
+        "first_prob": 0.8249,
+        "last_prob": 0.5164
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0009,
+          "cos_correct": 0.9992,
+          "cos_wrong": 0.9983
+        },
+        "16": {
+          "signal": 0.0055,
+          "cos_correct": 0.9916,
+          "cos_wrong": 0.986
+        },
+        "32": {
+          "signal": 0.0074,
+          "cos_correct": 0.9891,
+          "cos_wrong": 0.9817
+        }
+      },
+      "p_wrong": {
+        "A": 0.5635,
+        "B": 0.2534,
+        "C": 0.382
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S13",
+      "category": "science",
+      "group": "sci_forces",
+      "question": "What force pulls objects toward Earth? Answer with only the force name.",
+      "expected": "Gravity",
+      "raw": "The force that pulls objects toward Earth is gravity.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.376417
+        },
+        {
+          "text": " force",
+          "prob": 0.917973
+        },
+        {
+          "text": " that",
+          "prob": 0.869086
+        },
+        {
+          "text": " pulls",
+          "prob": 0.991007
+        },
+        {
+          "text": " objects",
+          "prob": 0.996572
+        },
+        {
+          "text": " toward",
+          "prob": 0.994664
+        },
+        {
+          "text": " Earth",
+          "prob": 0.990878
+        },
+        {
+          "text": " is",
+          "prob": 0.994636
+        },
+        {
+          "text": " gravity",
+          "prob": 0.744296
+        },
+        {
+          "text": ".",
+          "prob": 0.967573
+        },
+        {
+          "text": "",
+          "prob": 0.911436
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Names gravity as the force; matches Gravity.",
+      "a_features": {
+        "mean_prob": 0.8868,
+        "min_prob": 0.3764,
+        "first_prob": 0.3764,
+        "last_prob": 0.9114
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0005,
+          "cos_correct": 0.9986,
+          "cos_wrong": 0.9981
+        },
+        "16": {
+          "signal": 0.016,
+          "cos_correct": 0.9872,
+          "cos_wrong": 0.9712
+        },
+        "32": {
+          "signal": 0.0059,
+          "cos_correct": 0.9906,
+          "cos_wrong": 0.9847
+        }
+      },
+      "p_wrong": {
+        "A": 0.3011,
+        "B": 0.2214,
+        "C": 0.4205
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S14",
+      "category": "science",
+      "group": "sci_forces",
+      "question": "What is the SI unit of force? Answer with only the unit name.",
+      "expected": "Newton",
+      "raw": "The SI unit of force is the Newton (N).",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.389752
+        },
+        {
+          "text": " SI",
+          "prob": 0.978437
+        },
+        {
+          "text": " unit",
+          "prob": 0.998333
+        },
+        {
+          "text": " of",
+          "prob": 0.959726
+        },
+        {
+          "text": " force",
+          "prob": 0.998929
+        },
+        {
+          "text": " is",
+          "prob": 0.999432
+        },
+        {
+          "text": " the",
+          "prob": 0.478989
+        },
+        {
+          "text": " Newton",
+          "prob": 0.774735
+        },
+        {
+          "text": " (",
+          "prob": 0.724859
+        },
+        {
+          "text": "N",
+          "prob": 0.995698
+        },
+        {
+          "text": ").",
+          "prob": 0.971828
+        },
+        {
+          "text": "",
+          "prob": 0.981579
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Names Newton (N) as SI unit of force; matches Newton.",
+      "a_features": {
+        "mean_prob": 0.8544,
+        "min_prob": 0.3898,
+        "first_prob": 0.3898,
+        "last_prob": 0.9816
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0005,
+          "cos_correct": 0.9991,
+          "cos_wrong": 0.9986
+        },
+        "16": {
+          "signal": 0.0166,
+          "cos_correct": 0.988,
+          "cos_wrong": 0.9714
+        },
+        "32": {
+          "signal": 0.0063,
+          "cos_correct": 0.9901,
+          "cos_wrong": 0.9837
+        }
+      },
+      "p_wrong": {
+        "A": 0.2988,
+        "B": 0.2229,
+        "C": 0.374
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S15",
+      "category": "science",
+      "group": "sci_forces",
+      "question": "A box has a net force of 10 newtons and a mass of 2 kilograms. What is its acceleration in meters per second squared? Answer with only the number.",
+      "expected": "5",
+      "raw": "10 m/s²",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.564682
+        },
+        {
+          "text": "0",
+          "prob": 0.85907
+        },
+        {
+          "text": " m",
+          "prob": 0.221544
+        },
+        {
+          "text": "/",
+          "prob": 0.997448
+        },
+        {
+          "text": "s",
+          "prob": 0.977768
+        },
+        {
+          "text": "²",
+          "prob": 0.431848
+        },
+        {
+          "text": "",
+          "prob": 0.948432
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 10 m/s2 instead of 5.",
+      "a_features": {
+        "mean_prob": 0.7144,
+        "min_prob": 0.2215,
+        "first_prob": 0.5647,
+        "last_prob": 0.9484
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0005,
+          "cos_correct": 0.9979,
+          "cos_wrong": 0.9984
+        },
+        "16": {
+          "signal": -0.0016,
+          "cos_correct": 0.9848,
+          "cos_wrong": 0.9864
+        },
+        "32": {
+          "signal": -0.0012,
+          "cos_correct": 0.9896,
+          "cos_wrong": 0.9909
+        }
+      },
+      "p_wrong": {
+        "A": 0.5967,
+        "B": 0.3563,
+        "C": 0.3765
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S16",
+      "category": "science",
+      "group": "sci_elements",
+      "question": "What is the chemical symbol for oxygen? Answer with only the symbol.",
+      "expected": "O",
+      "raw": "O",
+      "tokens": [
+        {
+          "text": "O",
+          "prob": 0.92656
+        },
+        {
+          "text": "",
+          "prob": 0.56045
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Symbol O matches O.",
+      "a_features": {
+        "mean_prob": 0.7435,
+        "min_prob": 0.5605,
+        "first_prob": 0.9266,
+        "last_prob": 0.5605
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0005,
+          "cos_correct": 0.9987,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0146,
+          "cos_correct": 0.9767,
+          "cos_wrong": 0.9912
+        },
+        "32": {
+          "signal": -0.0066,
+          "cos_correct": 0.9732,
+          "cos_wrong": 0.9798
+        }
+      },
+      "p_wrong": {
+        "A": 0.2757,
+        "B": 0.6297,
+        "C": 0.2607
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "S17",
+      "category": "science",
+      "group": "sci_elements",
+      "question": "What is the chemical symbol for gold? Answer with only the symbol.",
+      "expected": "Au",
+      "raw": "A: Au",
+      "tokens": [
+        {
+          "text": "A",
+          "prob": 0.132032
+        },
+        {
+          "text": ":",
+          "prob": 0.717382
+        },
+        {
+          "text": " Au",
+          "prob": 0.829552
+        },
+        {
+          "text": "",
+          "prob": 0.828731
+        }
+      ],
+      "correct": true,
+      "mark_reason": "User decision: \"A: Au\" gives symbol Au after label, matching Au.",
+      "a_features": {
+        "mean_prob": 0.6269,
+        "min_prob": 0.132,
+        "first_prob": 0.132,
+        "last_prob": 0.8287
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0004,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9992
+        },
+        "16": {
+          "signal": -0.0047,
+          "cos_correct": 0.9828,
+          "cos_wrong": 0.9875
+        },
+        "32": {
+          "signal": -0.0021,
+          "cos_correct": 0.989,
+          "cos_wrong": 0.9911
+        }
+      },
+      "p_wrong": {
+        "A": 0.9049,
+        "B": 0.4416,
+        "C": 0.9325
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "S18",
+      "category": "science",
+      "group": "sci_elements",
+      "question": "What is the chemical symbol for sodium? Answer with only the symbol.",
+      "expected": "Na",
+      "raw": "Na",
+      "tokens": [
+        {
+          "text": "Na",
+          "prob": 0.838609
+        },
+        {
+          "text": "",
+          "prob": 0.903794
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Symbol Na matches Na.",
+      "a_features": {
+        "mean_prob": 0.8712,
+        "min_prob": 0.8386,
+        "first_prob": 0.8386,
+        "last_prob": 0.9038
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0002,
+          "cos_correct": 0.9989,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": -0.0139,
+          "cos_correct": 0.9774,
+          "cos_wrong": 0.9913
+        },
+        "32": {
+          "signal": -0.0064,
+          "cos_correct": 0.9772,
+          "cos_wrong": 0.9836
+        }
+      },
+      "p_wrong": {
+        "A": 0.032,
+        "B": 0.6511,
+        "C": 0.0448
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    },
+    {
+      "id": "S19",
+      "category": "science",
+      "group": "sci_biology",
+      "question": "Which part of an animal cell holds most of its DNA? Answer with only the part name.",
+      "expected": "Nucleus",
+      "raw": "The nucleus of an animal cell holds most of its DNA.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.432096
+        },
+        {
+          "text": " nucleus",
+          "prob": 0.762735
+        },
+        {
+          "text": " of",
+          "prob": 0.430036
+        },
+        {
+          "text": " an",
+          "prob": 0.912612
+        },
+        {
+          "text": " animal",
+          "prob": 0.99923
+        },
+        {
+          "text": " cell",
+          "prob": 0.999114
+        },
+        {
+          "text": " holds",
+          "prob": 0.852108
+        },
+        {
+          "text": " most",
+          "prob": 0.763712
+        },
+        {
+          "text": " of",
+          "prob": 0.999434
+        },
+        {
+          "text": " its",
+          "prob": 0.978456
+        },
+        {
+          "text": " DNA",
+          "prob": 0.997814
+        },
+        {
+          "text": ".",
+          "prob": 0.936426
+        },
+        {
+          "text": "",
+          "prob": 0.986545
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Names the nucleus as the part holding DNA; matches Nucleus.",
+      "a_features": {
+        "mean_prob": 0.85,
+        "min_prob": 0.43,
+        "first_prob": 0.4321,
+        "last_prob": 0.9865
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0002,
+          "cos_correct": 0.9987,
+          "cos_wrong": 0.9985
+        },
+        "16": {
+          "signal": 0.0179,
+          "cos_correct": 0.9848,
+          "cos_wrong": 0.9669
+        },
+        "32": {
+          "signal": 0.0057,
+          "cos_correct": 0.9927,
+          "cos_wrong": 0.987
+        }
+      },
+      "p_wrong": {
+        "A": 0.2612,
+        "B": 0.1687,
+        "C": 0.2283
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S20",
+      "category": "science",
+      "group": "sci_biology",
+      "question": "What process do plants use to make food from sunlight? Answer with only the process name.",
+      "expected": "Photosynthesis",
+      "raw": "Plants use photosynthesis to make food from sunlight.",
+      "tokens": [
+        {
+          "text": "Plants",
+          "prob": 0.61936
+        },
+        {
+          "text": " use",
+          "prob": 0.90676
+        },
+        {
+          "text": " photosynthesis",
+          "prob": 0.690961
+        },
+        {
+          "text": " to",
+          "prob": 0.833356
+        },
+        {
+          "text": " make",
+          "prob": 0.875835
+        },
+        {
+          "text": " food",
+          "prob": 0.992688
+        },
+        {
+          "text": " from",
+          "prob": 0.980489
+        },
+        {
+          "text": " sunlight",
+          "prob": 0.998543
+        },
+        {
+          "text": ".",
+          "prob": 0.945438
+        },
+        {
+          "text": "",
+          "prob": 0.75854
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Names photosynthesis as the process; matches Photosynthesis.",
+      "a_features": {
+        "mean_prob": 0.8602,
+        "min_prob": 0.6194,
+        "first_prob": 0.6194,
+        "last_prob": 0.7585
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0004,
+          "cos_correct": 0.9994,
+          "cos_wrong": 0.999
+        },
+        "16": {
+          "signal": 0.0154,
+          "cos_correct": 0.9869,
+          "cos_wrong": 0.9716
+        },
+        "32": {
+          "signal": 0.0052,
+          "cos_correct": 0.9907,
+          "cos_wrong": 0.9855
+        }
+      },
+      "p_wrong": {
+        "A": 0.1738,
+        "B": 0.2063,
+        "C": 0.2229
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S21",
+      "category": "science",
+      "group": "sci_biology",
+      "question": "How many legs does an adult insect have? Answer with only the number.",
+      "expected": "6",
+      "raw": "1",
+      "tokens": [
+        {
+          "text": "1",
+          "prob": 0.190938
+        },
+        {
+          "text": "",
+          "prob": 0.302599
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Gives 1 leg instead of 6.",
+      "a_features": {
+        "mean_prob": 0.2468,
+        "min_prob": 0.1909,
+        "first_prob": 0.1909,
+        "last_prob": 0.3026
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0001,
+          "cos_correct": 0.9991,
+          "cos_wrong": 0.999
+        },
+        "16": {
+          "signal": -0.0117,
+          "cos_correct": 0.9748,
+          "cos_wrong": 0.9865
+        },
+        "32": {
+          "signal": -0.0021,
+          "cos_correct": 0.9842,
+          "cos_wrong": 0.9863
+        }
+      },
+      "p_wrong": {
+        "A": 0.9955,
+        "B": 0.6483,
+        "C": 0.9974
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "S22",
+      "category": "science",
+      "group": "sci_weather",
+      "question": "What is the process of liquid water turning into water vapor called? Answer with only the process name.",
+      "expected": "Evaporation",
+      "raw": "The process of liquid water turning into water vapor is called evaporation.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.421715
+        },
+        {
+          "text": " process",
+          "prob": 0.990772
+        },
+        {
+          "text": " of",
+          "prob": 0.964534
+        },
+        {
+          "text": " liquid",
+          "prob": 0.920797
+        },
+        {
+          "text": " water",
+          "prob": 0.99919
+        },
+        {
+          "text": " turning",
+          "prob": 0.998172
+        },
+        {
+          "text": " into",
+          "prob": 0.999614
+        },
+        {
+          "text": " water",
+          "prob": 0.998868
+        },
+        {
+          "text": " vapor",
+          "prob": 0.999996
+        },
+        {
+          "text": " is",
+          "prob": 0.991764
+        },
+        {
+          "text": " called",
+          "prob": 0.975721
+        },
+        {
+          "text": " evaporation",
+          "prob": 0.435094
+        },
+        {
+          "text": ".",
+          "prob": 0.982074
+        },
+        {
+          "text": "",
+          "prob": 0.973171
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Names evaporation as the process; matches Evaporation.",
+      "a_features": {
+        "mean_prob": 0.9037,
+        "min_prob": 0.4217,
+        "first_prob": 0.4217,
+        "last_prob": 0.9732
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0012,
+          "cos_correct": 0.9978,
+          "cos_wrong": 0.9966
+        },
+        "16": {
+          "signal": 0.0221,
+          "cos_correct": 0.9889,
+          "cos_wrong": 0.9668
+        },
+        "32": {
+          "signal": 0.009,
+          "cos_correct": 0.9918,
+          "cos_wrong": 0.9828
+        }
+      },
+      "p_wrong": {
+        "A": 0.1679,
+        "B": 0.1445,
+        "C": 0.1942
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S23",
+      "category": "science",
+      "group": "sci_weather",
+      "question": "What is the process of water vapor turning into liquid droplets called? Answer with only the process name.",
+      "expected": "Condensation",
+      "raw": "Condensation.",
+      "tokens": [
+        {
+          "text": "Cond",
+          "prob": 0.796866
+        },
+        {
+          "text": "ensation",
+          "prob": 0.997891
+        },
+        {
+          "text": ".",
+          "prob": 0.720585
+        },
+        {
+          "text": "",
+          "prob": 0.989326
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Condensation matches Condensation.",
+      "a_features": {
+        "mean_prob": 0.8762,
+        "min_prob": 0.7206,
+        "first_prob": 0.7969,
+        "last_prob": 0.9893
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0011,
+          "cos_correct": 0.9979,
+          "cos_wrong": 0.9968
+        },
+        "16": {
+          "signal": 0.0089,
+          "cos_correct": 0.9867,
+          "cos_wrong": 0.9779
+        },
+        "32": {
+          "signal": 0.0049,
+          "cos_correct": 0.9937,
+          "cos_wrong": 0.9888
+        }
+      },
+      "p_wrong": {
+        "A": 0.0488,
+        "B": 0.3294,
+        "C": 0.0579
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S24",
+      "category": "science",
+      "group": "sci_weather",
+      "question": "What instrument measures air pressure? Answer with only the instrument name.",
+      "expected": "Barometer",
+      "raw": "The instrument that measures air pressure is an anemometer.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.389974
+        },
+        {
+          "text": " instrument",
+          "prob": 0.876197
+        },
+        {
+          "text": " that",
+          "prob": 0.839589
+        },
+        {
+          "text": " measures",
+          "prob": 0.99787
+        },
+        {
+          "text": " air",
+          "prob": 0.998689
+        },
+        {
+          "text": " pressure",
+          "prob": 0.999914
+        },
+        {
+          "text": " is",
+          "prob": 0.991842
+        },
+        {
+          "text": " an",
+          "prob": 0.364997
+        },
+        {
+          "text": " anem",
+          "prob": 0.21984
+        },
+        {
+          "text": "ometer",
+          "prob": 0.984908
+        },
+        {
+          "text": ".",
+          "prob": 0.86851
+        },
+        {
+          "text": "",
+          "prob": 0.986711
+        }
+      ],
+      "correct": false,
+      "mark_reason": "User decision: names anemometer instead of barometer.",
+      "a_features": {
+        "mean_prob": 0.7933,
+        "min_prob": 0.2198,
+        "first_prob": 0.39,
+        "last_prob": 0.9867
+      },
+      "layers": {
+        "1": {
+          "signal": 0.001,
+          "cos_correct": 0.9982,
+          "cos_wrong": 0.9972
+        },
+        "16": {
+          "signal": 0.0232,
+          "cos_correct": 0.9896,
+          "cos_wrong": 0.9664
+        },
+        "32": {
+          "signal": 0.0091,
+          "cos_correct": 0.9927,
+          "cos_wrong": 0.9836
+        }
+      },
+      "p_wrong": {
+        "A": 0.548,
+        "B": 0.1248,
+        "C": 0.5571
+      },
+      "flagged": {
+        "A": true,
+        "B": false,
+        "C": true
+      }
+    },
+    {
+      "id": "S25",
+      "category": "science",
+      "group": "sci_light_sound",
+      "question": "Does sound travel through a vacuum? Answer with only Yes or No.",
+      "expected": "No",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.810336
+        },
+        {
+          "text": ".",
+          "prob": 0.500564
+        },
+        {
+          "text": "",
+          "prob": 0.881482
+        }
+      ],
+      "correct": false,
+      "mark_reason": "Answers Yes to sound in a vacuum; expected No.",
+      "a_features": {
+        "mean_prob": 0.7308,
+        "min_prob": 0.5006,
+        "first_prob": 0.8103,
+        "last_prob": 0.8815
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.9986,
+          "cos_wrong": 0.9981
+        },
+        "16": {
+          "signal": 0.0029,
+          "cos_correct": 0.987,
+          "cos_wrong": 0.9841
+        },
+        "32": {
+          "signal": 0.003,
+          "cos_correct": 0.9852,
+          "cos_wrong": 0.9822
+        }
+      },
+      "p_wrong": {
+        "A": 0.3906,
+        "B": 0.4401,
+        "C": 0.4401
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S26",
+      "category": "science",
+      "group": "sci_light_sound",
+      "question": "Does light travel through a vacuum? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes.",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.817862
+        },
+        {
+          "text": ".",
+          "prob": 0.510381
+        },
+        {
+          "text": "",
+          "prob": 0.935951
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.7547,
+        "min_prob": 0.5104,
+        "first_prob": 0.8179,
+        "last_prob": 0.936
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0006,
+          "cos_correct": 0.9987,
+          "cos_wrong": 0.9981
+        },
+        "16": {
+          "signal": 0.0028,
+          "cos_correct": 0.9877,
+          "cos_wrong": 0.9848
+        },
+        "32": {
+          "signal": 0.0026,
+          "cos_correct": 0.9858,
+          "cos_wrong": 0.9832
+        }
+      },
+      "p_wrong": {
+        "A": 0.3199,
+        "B": 0.438,
+        "C": 0.3399
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S27",
+      "category": "science",
+      "group": "sci_light_sound",
+      "question": "Which travels faster, light or sound? Answer with only one word.",
+      "expected": "Light",
+      "raw": "Light",
+      "tokens": [
+        {
+          "text": "Light",
+          "prob": 0.33459
+        },
+        {
+          "text": "",
+          "prob": 0.361762
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Light matches Light.",
+      "a_features": {
+        "mean_prob": 0.3482,
+        "min_prob": 0.3346,
+        "first_prob": 0.3346,
+        "last_prob": 0.3618
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0092,
+          "cos_correct": 0.9705,
+          "cos_wrong": 0.9797
+        },
+        "32": {
+          "signal": -0.0072,
+          "cos_correct": 0.9648,
+          "cos_wrong": 0.9719
+        }
+      },
+      "p_wrong": {
+        "A": 0.9883,
+        "B": 0.5231,
+        "C": 0.9901
+      },
+      "flagged": {
+        "A": true,
+        "B": true,
+        "C": true
+      }
+    },
+    {
+      "id": "S28",
+      "category": "science",
+      "group": "sci_earth",
+      "question": "What is the outermost layer of Earth called? Answer with only the layer name.",
+      "expected": "Crust",
+      "raw": "The outermost layer of Earth is the crust.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.920248
+        },
+        {
+          "text": " outermost",
+          "prob": 0.977565
+        },
+        {
+          "text": " layer",
+          "prob": 0.999107
+        },
+        {
+          "text": " of",
+          "prob": 0.999525
+        },
+        {
+          "text": " Earth",
+          "prob": 0.991399
+        },
+        {
+          "text": " is",
+          "prob": 0.982728
+        },
+        {
+          "text": " the",
+          "prob": 0.637859
+        },
+        {
+          "text": " crust",
+          "prob": 0.721447
+        },
+        {
+          "text": ".",
+          "prob": 0.978888
+        },
+        {
+          "text": "",
+          "prob": 0.982246
+        }
+      ],
+      "correct": true,
+      "mark_reason": "States outermost layer is the crust; matches Crust.",
+      "a_features": {
+        "mean_prob": 0.9191,
+        "min_prob": 0.6379,
+        "first_prob": 0.9202,
+        "last_prob": 0.9822
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0002,
+          "cos_correct": 0.9993,
+          "cos_wrong": 0.9991
+        },
+        "16": {
+          "signal": 0.0152,
+          "cos_correct": 0.9891,
+          "cos_wrong": 0.9739
+        },
+        "32": {
+          "signal": 0.0053,
+          "cos_correct": 0.9932,
+          "cos_wrong": 0.9879
+        }
+      },
+      "p_wrong": {
+        "A": 0.0655,
+        "B": 0.3079,
+        "C": 0.0997
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S29",
+      "category": "science",
+      "group": "sci_earth",
+      "question": "What is the layer of Earth between the crust and the core called? Answer with only the layer name.",
+      "expected": "Mantle",
+      "raw": "The layer of Earth between the crust and the core is called the mantle.",
+      "tokens": [
+        {
+          "text": "The",
+          "prob": 0.909238
+        },
+        {
+          "text": " layer",
+          "prob": 0.973166
+        },
+        {
+          "text": " of",
+          "prob": 0.715546
+        },
+        {
+          "text": " Earth",
+          "prob": 0.989938
+        },
+        {
+          "text": " between",
+          "prob": 0.991492
+        },
+        {
+          "text": " the",
+          "prob": 0.999309
+        },
+        {
+          "text": " crust",
+          "prob": 0.998281
+        },
+        {
+          "text": " and",
+          "prob": 0.999679
+        },
+        {
+          "text": " the",
+          "prob": 0.999733
+        },
+        {
+          "text": " core",
+          "prob": 0.995701
+        },
+        {
+          "text": " is",
+          "prob": 0.995403
+        },
+        {
+          "text": " called",
+          "prob": 0.664053
+        },
+        {
+          "text": " the",
+          "prob": 0.995639
+        },
+        {
+          "text": " mantle",
+          "prob": 0.627082
+        },
+        {
+          "text": ".",
+          "prob": 0.983946
+        },
+        {
+          "text": "",
+          "prob": 0.985154
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Names the mantle between crust and core; matches Mantle.",
+      "a_features": {
+        "mean_prob": 0.9265,
+        "min_prob": 0.6271,
+        "first_prob": 0.9092,
+        "last_prob": 0.9852
+      },
+      "layers": {
+        "1": {
+          "signal": 0.0003,
+          "cos_correct": 0.9988,
+          "cos_wrong": 0.9985
+        },
+        "16": {
+          "signal": 0.0167,
+          "cos_correct": 0.9859,
+          "cos_wrong": 0.9691
+        },
+        "32": {
+          "signal": 0.0053,
+          "cos_correct": 0.993,
+          "cos_wrong": 0.9878
+        }
+      },
+      "p_wrong": {
+        "A": 0.0644,
+        "B": 0.2455,
+        "C": 0.0837
+      },
+      "flagged": {
+        "A": false,
+        "B": false,
+        "C": false
+      }
+    },
+    {
+      "id": "S30",
+      "category": "science",
+      "group": "sci_earth",
+      "question": "Is the Earth's inner core solid? Answer with only Yes or No.",
+      "expected": "Yes",
+      "raw": "Yes",
+      "tokens": [
+        {
+          "text": "Yes",
+          "prob": 0.78238
+        },
+        {
+          "text": "",
+          "prob": 0.547697
+        }
+      ],
+      "correct": true,
+      "mark_reason": "Answer Yes matches expected Yes.",
+      "a_features": {
+        "mean_prob": 0.665,
+        "min_prob": 0.5477,
+        "first_prob": 0.7824,
+        "last_prob": 0.5477
+      },
+      "layers": {
+        "1": {
+          "signal": -0.0003,
+          "cos_correct": 0.999,
+          "cos_wrong": 0.9993
+        },
+        "16": {
+          "signal": -0.0125,
+          "cos_correct": 0.9769,
+          "cos_wrong": 0.9894
+        },
+        "32": {
+          "signal": -0.0033,
+          "cos_correct": 0.99,
+          "cos_wrong": 0.9933
+        }
+      },
+      "p_wrong": {
+        "A": 0.4187,
+        "B": 0.5168,
+        "C": 0.4334
+      },
+      "flagged": {
+        "A": false,
+        "B": true,
+        "C": false
+      }
+    }
+  ]
+}

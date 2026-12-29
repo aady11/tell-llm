@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tell-llm — can inner signals catch wrong answers?</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="paper-head">
+    <p class="kicker">Research note · SmolLM2-360M-Instruct · CPU</p>
+    <h1>Can looking inside a small model catch wrong answers better than its confidence?</h1>
+    <p class="subtitle" id="subtitle"></p>
+  </header>
+
+  <section class="top" aria-label="Question and picker">
+    <p class="one-line"><span class="tag">Question</span> <span id="question-line"></span></p>
+    <div class="picker">
+      <label for="picker-select">Question picker</label>
+      <select id="picker-select"></select>
+      <button id="prev-btn" type="button">Previous</button>
+      <button id="next-btn" type="button">Next</button>
+      <span id="picker-status"></span>
+    </div>
+  </section>
+
+  <section class="middle" aria-label="A and B side by side">
+    <article class="panel panel-a">
+      <h2 class="heading-a">A · Output only</h2>
+      <p class="plain">How sure the model was of each word it wrote, using word probabilities only.</p>
+      <div id="answer-shading" class="answer-shading"></div>
+      <div class="legend" id="shade-legend"></div>
+      <p class="caption" id="a-caption">Darker blue means the model was more sure of that word; exact numbers are listed below.</p>
+      <p class="metrics" id="a-metrics"></p>
+    </article>
+
+    <article class="panel panel-b">
+      <h2 class="heading-b">B · Inside only</h2>
+      <p class="plain">Inner signals from three hidden layers, compared with typical correct and wrong answers.</p>
+      <div id="b-chart" class="chart"></div>
+      <p class="caption" id="b-caption"></p>
+      <p class="metrics" id="b-metrics"></p>
+    </article>
+  </section>
+
+  <section class="bottom" aria-label="C full width">
+    <h2 class="heading-c">C · Both together</h2>
+    <div class="c-grid">
+      <div>
+        <div id="c-chart" class="chart"></div>
+        <p class="caption" id="c-caption"></p>
+      </div>
+      <div>
+        <h3 class="subhead">Wrong answers caught or missed</h3>
+        <div id="c-list" class="wrong-list"></div>
+        <p class="caption" id="c-list-caption"></p>
+      </div>
+    </div>
+
+    <h3 class="subhead">Scores on held-out questions and their 95% ranges</h3>
+    <p class="plain" id="baseline-note"></p>
+    <div class="table-wrap">
+      <table class="score-table" id="score-table"></table>
+    </div>
+    <p class="caption" id="score-caption">Each cell shows the score on top and its range from low to high below; the range comes from resampling whole groups of similar questions.</p>
+
+    <h3 class="subhead">Wrong answers by subject area</h3>
+    <div class="table-wrap">
+      <table class="cat-table" id="cat-table"></table>
+    </div>
+    <p class="caption" id="cat-caption">How often answers were wrong in each subject, and how many each method caught, missed, or wrongly flagged there.</p>
+    <div class="warnings" id="warnings"></div>
+  </section>
+
+  <section class="maps" aria-label="Two maps">
+    <article class="map-box">
+      <h2 class="heading-b">Map 1 · Heatmap of layer signals</h2>
+      <div id="heatmap" class="heatmap"></div>
+      <p class="caption" id="heatmap-caption"></p>
+    </article>
+    <article class="map-box">
+      <h2 class="heading-c">Map 2 · All questions</h2>
+      <div id="question-grid" class="question-grid"></div>
+      <p class="caption" id="grid-caption"></p>
+    </article>
+  </section>
+
+  <footer class="paper-foot">
+    <h2>Plain-English notes</h2>
+    <dl>
+      <dt>Word certainty (probability)</dt>
+      <dd>A number from zero to one showing how sure the model was of the next piece of word it picked; closer to one means more sure.</dd>
+      <dt>Chance an answer is wrong</dt>
+      <dd>A method's estimate, also from zero to one, that this answer is wrong. A method flags an answer as wrong when this estimate reaches the cutoff shown with the scores.</dd>
+      <dt>Hidden layer</dt>
+      <dd>A stage inside the model where it builds an inner picture of what it is reading before writing an answer.</dd>
+      <dt>Signal</dt>
+      <dd>How similar an inner picture is to the average correct-answer picture minus how similar it is to the average wrong-answer picture from training questions (a centroid is that average picture). Positive numbers lean correct, negative numbers lean wrong.</dd>
+      <dt>Logistic regression</dt>
+      <dd>A simple scoring formula that combines a few input numbers to estimate the chance that an answer is wrong.</dd>
+      <dt>Grouped cross-validation and out-of-fold</dt>
+      <dd>Each answer's score was made by a scorer trained on other groups of questions only, so similar questions never appear in both training and testing. "Out-of-fold" means this held-out score.</dd>
+      <dt>Caught, missed, false alarm</dt>
+      <dd>A wrong answer is "caught" when a method flags it. A wrong answer is "missed" when it is not flagged. A "false alarm" is a correct answer wrongly flagged.</dd>
+      <dt>Precision, recall, F1, accuracy</dt>
+      <dd>Precision is how many flagged answers were truly wrong. Recall is how many truly wrong answers were flagged. F1 balances precision and recall into one number. Accuracy is the share of all answers correctly labelled right or wrong.</dd>
+      <dt>AUROC</dt>
+      <dd>How well a method ranks wrong answers above right ones before picking a cutoff: one is perfect ranking, half means no better than chance.</dd>
+      <dt>95% bootstrap range</dt>
+      <dd>Scores computed again many times on resampled bundles of whole question groups; the middle 95% of those scores form the low-to-high range, showing how much luck could move the score.</dd>
+    </dl>
+    <p class="source">Data source: <code>results.json</code>. Static HTML, CSS and JavaScript only. Every answer label is a reviewed meaning-based mark.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

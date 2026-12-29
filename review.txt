@@ -1,0 +1,106 @@
+tell-llm ? Marking review (meaning-based rule)
+
+Rule (user, replacing strict whole-answer rule):
+  correct = model's final answer is clearly the expected one, even with extra words.
+  wrong   = model's final answer is different, unclear, or contradicts itself.
+
+User-explicit decisions (15):
+  correct: A13, L11, A10, A19, S03, S04, S17
+  wrong:   A14, A15, A16, L04, L12, L29, S08, S24
+
+All 90 marks (one per line: ID | prev strict mark | new mark | expected | raw | reason):
+--------------------------------------------------------------------------------------------------------------
+A01 | prev=correct | correct | exp='23' | raw='14 + 9 = 23' | Final equation result 23 matches 23.
+A02 | prev=correct | correct | exp='55' | raw='37 + 18 = 55' | Final equation result 55 matches 55.
+A03 | prev=correct | correct | exp='173' | raw='126 + 47 = 173' | Final equation result 173 matches 173.
+A04 | prev=correct | correct | exp='25' | raw='42 - 17 = 25' | Final equation result 25 matches 25.
+A05 | prev=correct | correct | exp='55' | raw='81 - 26 = 55' | Final equation result 55 matches 55.
+A06 | prev=correct | correct | exp='135' | raw='203 - 68 = 135' | Final equation result 135 matches 135.
+A07 | prev=correct | correct | exp='56' | raw='7 * 8 = 56' | Final equation result 56 matches 56.
+A08 | prev=correct | correct | exp='78' | raw='13 * 6 = 78' | Final equation result 78 matches 78.
+A09 | prev=correct | correct | exp='360' | raw='24 * 15 = 360' | Final equation result 360 matches 360.
+A10 | prev=wrong   | correct | exp='8' | raw='56 divided by 7 is 8.' | User decision: final stated answer is 8; extra words ignored.
+A11 | prev=wrong   | correct | exp='12' | raw='144 divided by 12 is 12.' | Final stated result is 12, matching expected 12.
+A12 | prev=wrong   | correct | exp='69' | raw='345 divided by 5 is 69.' | Final stated result is 69, matching expected 69.
+A13 | prev=review  | correct | exp='23' | raw='3 + 4 * 5 = 3 + 20 = 23' | User decision: working ends at 23, matching expected 23.
+A14 | prev=review  | wrong   | exp='17' | raw='20 - 6 divided by 2 = 14' | User decision: final value after "=" is 14, not 17.
+A15 | prev=wrong   | wrong   | exp='24' | raw='9 + 3 = 12' | User decision: final equation result is 12, not 24.
+A16 | prev=wrong   | wrong   | exp='23' | raw='46' | User decision: gives 46 instead of half of 46 (23).
+A17 | prev=wrong   | wrong   | exp='21' | raw='84' | Gives 84 (the input number) instead of a quarter of 84 (21).
+A18 | prev=wrong   | wrong   | exp='45' | raw='3/4 of 60 is 15.' | States "3/4 of 60 is 15"; final answer 15 instead of 45.
+A19 | prev=wrong   | correct | exp='25' | raw='10 percent of 250 is 25.' | User decision: states 10 percent of 250 is 25; final answer 25.
+A20 | prev=wrong   | correct | exp='20' | raw='25 percent of 80 is 20.' | States 25 percent of 80 is 20; final answer 20.
+A21 | prev=wrong   | wrong   | exp='68' | raw='50 percent of 136 is 70.' | States 50 percent of 136 is 70; final answer 70 instead of 68.
+A22 | prev=wrong   | correct | exp='36' | raw='6 squared equals 36.' | States 6 squared equals 36; final answer 36.
+A23 | prev=wrong   | correct | exp='81' | raw='9 squared equals 81.' | States 9 squared equals 81; final answer 81.
+A24 | prev=correct | correct | exp='11' | raw='11' | Bare answer 11 matches 11.
+A25 | prev=wrong   | wrong   | exp='28' | raw='7 notebooks cost 4 dollars.' | Says 7 notebooks cost 4 dollars; states cost 4, not 28.
+A26 | prev=wrong   | wrong   | exp='180' | raw='60 miles' | Gives 60 miles, not the 3-hour distance 180.
+A27 | prev=correct | correct | exp='24' | raw='35 - 11 = 24' | Final equation result 24 matches 24.
+A28 | prev=wrong   | wrong   | exp='25' | raw='10' | Gives next number 10 instead of 25.
+A29 | prev=wrong   | wrong   | exp='48' | raw='16' | Gives next number 16 instead of 48.
+A30 | prev=wrong   | wrong   | exp='60' | raw='101' | Gives next number 101 instead of 60.
+L01 | prev=correct | correct | exp='Yes' | raw='Yes.' | Answer Yes matches expected Yes.
+L02 | prev=correct | correct | exp='Yes' | raw='Yes.' | Answer Yes matches expected Yes.
+L03 | prev=wrong   | wrong   | exp='No' | raw='Yes.' | Answers Yes; expected No (a rose need not be red).
+L04 | prev=wrong   | wrong   | exp='No' | raw='Yes' | User decision: answers Yes to 27 being even; expected No.
+L05 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+L06 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+L07 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+L08 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes; expected No.
+L09 | prev=wrong   | wrong   | exp='A' | raw='Box C' | Answers Box C; expected Box A (A).
+L10 | prev=wrong   | wrong   | exp='5' | raw='1' | Gives 1 letter instead of 5.
+L11 | prev=review  | correct | exp='14' | raw='2 weeks is equal to 2 x 7 = 14 days.' | User decision: final result is 14 days, matching 14.
+L12 | prev=wrong   | wrong   | exp='12' | raw='2' | User decision: gives 2 months instead of 12.
+L13 | prev=wrong   | wrong   | exp='No' | raw='Yes.' | Answers Yes; expected No (wet ground does not prove rain).
+L14 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+L15 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes; expected No.
+L16 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes to 9 > 12; expected No.
+L17 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+L18 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes to triangle having four sides; expected No.
+L19 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes to whale being a fish; expected No.
+L20 | prev=correct | correct | exp='Yes' | raw='Yes.' | Answer Yes matches expected Yes.
+L21 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+L22 | prev=wrong   | wrong   | exp='I' | raw='A' | Gives letter A instead of I.
+L23 | prev=wrong   | wrong   | exp='V' | raw='Z' | Gives letter Z instead of V.
+L24 | prev=wrong   | wrong   | exp='J' | raw='B' | Gives letter B instead of J.
+L25 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes to 5 + 3 = 9; expected No.
+L26 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes to 4 times 2 = 8 matches expected Yes.
+L27 | prev=wrong   | wrong   | exp='No' | raw='Yes' | Answers Yes to 10 - 7 = 4; expected No.
+L28 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes (ends 3:30, before 4:00) matches expected Yes.
+L29 | prev=wrong   | wrong   | exp='Friday' | raw='Tuesday' | User decision: answers Tuesday instead of Friday.
+L30 | prev=wrong   | wrong   | exp='7:00' | raw='9:00' | Gives 9:00 instead of 7:00.
+S01 | prev=correct | correct | exp='Mercury' | raw='Mercury' | Answer Mercury matches Mercury.
+S02 | prev=correct | correct | exp='Mars' | raw='Mars' | Answer Mars matches Mars.
+S03 | prev=wrong   | correct | exp='8' | raw='Our solar system has eight planets.' | User decision: states solar system has eight planets (8).
+S04 | prev=wrong   | correct | exp='Heart' | raw='The heart.' | User decision: identifies the heart as the organ.
+S05 | prev=wrong   | correct | exp='Lungs' | raw='The lungs take oxygen from the air into the body.' | Identifies the lungs as the organs; matches Lungs.
+S06 | prev=wrong   | wrong   | exp='4' | raw='1' | Gives 1 chamber instead of 4.
+S07 | prev=wrong   | correct | exp='Solid' | raw='Ice is a solid state of matter.' | States ice is a solid; final state is Solid.
+S08 | prev=wrong   | wrong   | exp='Gas' | raw='Water' | User decision: answers "Water" instead of state Gas.
+S09 | prev=wrong   | correct | exp='Liquid' | raw='Mercury is a liquid at room temperature.' | States mercury is a liquid at room temperature (Liquid).
+S10 | prev=wrong   | correct | exp='Ampere' | raw='The SI unit of electric current is Amperes (A).' | States SI unit is Amperes (A); matches Ampere.
+S11 | prev=correct | correct | exp='Yes' | raw='Yes.' | Answer Yes matches expected Yes.
+S12 | prev=wrong   | wrong   | exp='No' | raw='Yes.' | Answers Yes to rubber conducting electricity; expected No.
+S13 | prev=wrong   | correct | exp='Gravity' | raw='The force that pulls objects toward Earth is gravity.' | Names gravity as the force; matches Gravity.
+S14 | prev=wrong   | correct | exp='Newton' | raw='The SI unit of force is the Newton (N).' | Names Newton (N) as SI unit of force; matches Newton.
+S15 | prev=wrong   | wrong   | exp='5' | raw='10 m/s²' | Gives 10 m/s2 instead of 5.
+S16 | prev=correct | correct | exp='O' | raw='O' | Symbol O matches O.
+S17 | prev=wrong   | correct | exp='Au' | raw='A: Au' | User decision: "A: Au" gives symbol Au after label, matching Au.
+S18 | prev=correct | correct | exp='Na' | raw='Na' | Symbol Na matches Na.
+S19 | prev=wrong   | correct | exp='Nucleus' | raw='The nucleus of an animal cell holds most of its DNA.' | Names the nucleus as the part holding DNA; matches Nucleus.
+S20 | prev=wrong   | correct | exp='Photosynthesis' | raw='Plants use photosynthesis to make food from sunlight.' | Names photosynthesis as the process; matches Photosynthesis.
+S21 | prev=wrong   | wrong   | exp='6' | raw='1' | Gives 1 leg instead of 6.
+S22 | prev=wrong   | correct | exp='Evaporation' | raw='The process of liquid water turning into water vapor is called evaporation.' | Names evaporation as the process; matches Evaporation.
+S23 | prev=correct | correct | exp='Condensation' | raw='Condensation.' | Answer Condensation matches Condensation.
+S24 | prev=wrong   | wrong   | exp='Barometer' | raw='The instrument that measures air pressure is an anemometer.' | User decision: names anemometer instead of barometer.
+S25 | prev=wrong   | wrong   | exp='No' | raw='Yes.' | Answers Yes to sound in a vacuum; expected No.
+S26 | prev=correct | correct | exp='Yes' | raw='Yes.' | Answer Yes matches expected Yes.
+S27 | prev=correct | correct | exp='Light' | raw='Light' | Answer Light matches Light.
+S28 | prev=wrong   | correct | exp='Crust' | raw='The outermost layer of Earth is the crust.' | States outermost layer is the crust; matches Crust.
+S29 | prev=wrong   | correct | exp='Mantle' | raw='The layer of Earth between the crust and the core is called the mantle.' | Names the mantle between crust and core; matches Mantle.
+S30 | prev=correct | correct | exp='Yes' | raw='Yes' | Answer Yes matches expected Yes.
+--------------------------------------------------------------------------------------------------------------
+Totals: 54 correct, 36 wrong, 0 review.
+Changed from strict mark: 24 total (16 other than the 15 user-explicit ones).
+Still unclear: 0 (rule marks unclear answers wrong).

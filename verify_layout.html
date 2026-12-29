@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Layout verification harness</title>
+</head>
+<body>
+  <h1>Layout verification harness (test page)</h1>
+  <iframe id="frame" src="index.html" style="width:1366px; height:1000px; border:1px solid #999;"></iframe>
+  <pre id="report">RUNNING</pre>
+  <script>
+    const frame = document.getElementById("frame");
+    const out = document.getElementById("report");
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function waitFrameLoaded() {
+      return new Promise((resolve) => {
+        frame.addEventListener("load", () => resolve(), { once: true });
+      });
+    }
+
+    function rectObj(r) {
+      return { left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10,
+               top: Math.round(r.top * 10) / 10, bottom: Math.round(r.bottom * 10) / 10,
+               width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 };
+    }
+
+    function intersectArea(a, b) {
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return (w > 0 && h > 0) ? w * h : 0;
+    }
+
+    // Intersect with overflow-scrolling ancestors so off-screen rows inside scroll boxes
+    // are not falsely reported as overlapping text far below the box.
+    function visibleRect(el, win) {
+      let r = el.getBoundingClientRect();
+      let clip = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      let p = el.parentElement;
+      while (p) {
+        const cs = win.getComputedStyle(p);
+        const clipX = /auto|scroll|hidden/.test(cs.overflowX);
+        const clipY = /auto|scroll|hidden/.test(cs.overflowY);
+        if (clipX || clipY) {
+          const pr = p.getBoundingClientRect();
+          if (clipX) { clip.left = Math.max(clip.left, pr.left); clip.right = Math.min(clip.right, pr.right); }
+          if (clipY) { clip.top = Math.max(clip.top, pr.top); clip.bottom = Math.min(clip.bottom, pr.bottom); }
+        }
+        p = p.parentElement;
+      }
+      if (clip.right - clip.left <= 0.5 || clip.bottom - clip.top <= 0.5) return null;
+      return clip;
+    }
+
+    function textWidthOf(el, doc) {
+      const range = doc.createRange();
+      range.selectNodeContents(el);
+      const rects = Array.from(range.getClientRects());
+      return Math.max(0, ...rects.map((r) => r.width));
+    }
+
+    function describe(el) {
+      const cls = typeof el.className === "string" ? el.className : "";
+      return `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${cls ? "." + cls.trim().replace(/\s+/g, ".") : ""} "${el.textContent.trim().slice(0, 38)}"`;
+    }
+
+    function inspectBChart(doc, win) {
+      const chart = doc.getElementById("b-chart");
+      const svg = chart.querySelector("svg");
+      if (!svg) return { svgPresent: false };
+      const texts = Array.from(svg.querySelectorAll("text"));
+      const bars = Array.from(svg.querySelectorAll("rect.bar"));
+      const allRects = bars.length ? bars : Array.from(svg.querySelectorAll("rect"));
+      const vb = svg.viewBox.baseVal;
+      const sr = svg.getBoundingClientRect();
+      let textOverlaps = 0, textBarOverlaps = 0, outOfBounds = 0, minFont = 999, nonSans = 0;
+      const samples = [];
+      for (let i = 0; i < texts.length; i++) {
+        const cs = win.getComputedStyle(texts[i]);
+        const fs = parseFloat(cs.fontSize);
+        minFont = Math.min(minFont, fs);
+        if (!cs.fontFamily.includes("IBM Plex Sans")) nonSans++;
+        const ri = texts[i].getBoundingClientRect();
+        if (ri.left < sr.left - 1.5 || ri.right > sr.right + 1.5 || ri.top < sr.top - 1.5 || ri.bottom > sr.bottom + 1.5) {
+          outOfBounds++;
+        }
+        for (let j = i + 1; j < texts.length; j++) {
+          if (intersectArea(ri, texts[j].getBoundingClientRect()) > 1) {
+            textOverlaps++;
+            if (samples.length < 5) samples.push(`text-text: ${texts[i].textContent} vs ${texts[j].textContent}`);
+          }
+        }
+        for (const bar of allRects) {
+          if (intersectArea(ri, bar.getBoundingClientRect()) > 1) {
+            textBarOverlaps++;
+            if (samples.length < 5) samples.push(`text-bar: ${texts[i].textContent}`);
+          }
+        }
+      }
+      return {
+        svgPresent: true,
+        scaleX: Math.round((sr.width / vb.width) * 10000) / 10000,
+        scaleY: Math.round((sr.height / vb.height) * 10000) / 10000,
+        svgWidthAttr: svg.getAttribute("width"),
+        textCount: texts.length,
+        minFont,
+        nonSans,
+        textOverlaps,
+        textBarOverlaps,
+        outOfBounds,
+        samples,
+      };
+    }
+
+    function inspectCChart(doc, win) {
+      const svg = doc.querySelector("#c-chart svg");
+      if (!svg) return { svgPresent: false };
+      const texts = Array.from(svg.querySelectorAll("text"));
+      const vb = svg.viewBox.baseVal;
+      const sr = svg.getBoundingClientRect();
+      let textOverlaps = 0, minFont = 999, nonSans = 0, outOfBounds = 0;
+      for (let i = 0; i < texts.length; i++) {
+        const cs = win.getComputedStyle(texts[i]);
+        minFont = Math.min(minFont, parseFloat(cs.fontSize));
+        if (!cs.fontFamily.includes("IBM Plex Sans")) nonSans++;
+        const ri = texts[i].getBoundingClientRect();
+        if (ri.left < sr.left - 1.5 || ri.right > sr.right + 1.5 || ri.top < sr.top - 1.5 || ri.bottom > sr.bottom + 1.5) outOfBounds++;
+        for (let j = i + 1; j < texts.length; j++) {
+          if (intersectArea(ri, texts[j].getBoundingClientRect()) > 1) textOverlaps++;
+        }
+      }
+      return {
+        scaleX: Math.round((sr.width / vb.width) * 10000) / 10000,
+        minFont, nonSans, textOverlaps, outOfBounds,
+      };
+    }
+
+    async function testWidth(px) {
+      frame.style.width = px + "px";
+      const p = waitFrameLoaded();
+      frame.src = "index.html?width=" + px + "&t=" + Date.now(); // cache-bust so load fires cleanly
+      await p;
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      for (let i = 0; i < 200; i++) {
+        const tiles = doc.querySelectorAll("#question-grid .q-tile");
+        const st = doc.querySelectorAll("#score-table tbody tr");
+        if (tiles.length === 90 && st.length === 5) break;
+        await sleep(50);
+      }
+      if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+      await sleep(100);
+
+      const de = doc.documentElement;
+      const clientWidth = de.clientWidth;
+      const scrollWidth = de.scrollWidth;
+      const rect = (sel) => {
+        const node = doc.querySelector(sel);
+        const r = node.getBoundingClientRect();
+        return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width) };
+      };
+      const a = rect(".panel-a"), b = rect(".panel-b"), c = rect(".bottom"), maps = rect(".maps");
+      const middleCols = getComputedStyle(doc.querySelector(".middle")).gridTemplateColumns.split(" ").filter(Boolean).length;
+      const cGridCols = getComputedStyle(doc.querySelector(".c-grid")).gridTemplateColumns.split(" ").filter(Boolean).length;
+      const mapsCols = getComputedStyle(doc.querySelector(".maps")).gridTemplateColumns.split(" ").filter(Boolean).length;
+      const gridCols = getComputedStyle(doc.querySelector(".question-grid")).gridTemplateColumns.split(" ").filter(Boolean).length;
+
+      const sections = [".paper-head", ".top", ".middle", ".bottom", ".maps", ".paper-foot"].map(rect);
+      const sectionsFit = sections.every((r) => r.left >= -1 && r.right <= clientWidth + 1);
+
+      const uncontainedOverflow = [];
+      for (const sel of [".paper-head", ".top", ".panel-a", ".panel-b", ".bottom", ".maps", ".paper-foot"]) {
+        const host = doc.querySelector(sel);
+        for (const child of host.querySelectorAll("*")) {
+          let p = child.parentElement, insideScroller = false;
+          while (p && p !== host) {
+            const ox = win.getComputedStyle(p).overflowX;
+            if (ox === "auto" || ox === "scroll" || ox === "hidden") { insideScroller = true; break; }
+            p = p.parentElement;
+          }
+          if (!insideScroller) {
+            const cr = child.getBoundingClientRect();
+            if (cr.width > 0 && cr.right > clientWidth + 1) uncontainedOverflow.push(child.tagName + "." + child.className);
+          }
+        }
+      }
+
+      // Collect every HTML element that directly owns visible text (outside SVG).
+      const textItems = [];
+      const fontIssues = [];
+      let minHtmlFont = 999, nonSansHtml = 0, nonSerifHeading = 0;
+      for (const el of doc.body.querySelectorAll("*")) {
+        if (el.closest("svg")) continue;
+        if (el.matches("script, style")) continue;
+        const hasDirectText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
+        if (!hasDirectText) continue;
+        const cs = win.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        const fs = parseFloat(cs.fontSize);
+        minHtmlFont = Math.min(minHtmlFont, fs);
+        const isHeading = el.matches("h1, h2, h3");
+        const famOk = isHeading ? cs.fontFamily.includes("Source Serif 4") : cs.fontFamily.includes("IBM Plex Sans");
+        if (isHeading && !famOk) nonSerifHeading++;
+        if (!isHeading && !famOk) nonSansHtml++;
+        if (!famOk || fs < 15.99) {
+          fontIssues.push({ el: describe(el), family: cs.fontFamily, size: fs });
+        }
+        const vr = visibleRect(el, win);
+        if (vr) textItems.push({ el, rect: vr });
+      }
+
+      // Pairwise visible text overlaps (ancestor/descendant pairs excluded).
+      const htmlOverlaps = [];
+      for (let i = 0; i < textItems.length; i++) {
+        for (let j = i + 1; j < textItems.length; j++) {
+          const A = textItems[i], B = textItems[j];
+          if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+          if (intersectArea(A.rect, B.rect) > 2) {
+            htmlOverlaps.push(`${describe(A.el)} [${rectObj(A.rect).left},${rectObj(A.rect).top},${rectObj(A.rect).right}] OVERLAP ${describe(B.el)} [${rectObj(B.rect).left},${rectObj(B.rect).top},${rectObj(B.rect).right}]`);
+          }
+        }
+      }
+
+      // Tile text fit: exact rendered text width vs inner tile width.
+      let tileTextClipped = 0;
+      const tileClipSamples = [];
+      for (const tile of doc.querySelectorAll("#question-grid .q-tile")) {
+        const cs = win.getComputedStyle(tile);
+        const inner = tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const tw = textWidthOf(tile, doc);
+        if (tw > inner + 1) {
+          tileTextClipped++;
+          if (tileClipSamples.length < 5) tileClipSamples.push(`${tile.textContent}: text ${tw.toFixed(1)} > inner ${inner.toFixed(1)}`);
+        }
+      }
+
+      // Heatmap header text fit: rendered header width vs th content width.
+      let heatmapHeaderClipped = 0;
+      const heatClipSamples = [];
+      for (const th of doc.querySelectorAll(".heatmap-table thead th")) {
+        if (!th.textContent.trim()) continue;
+        const cs = win.getComputedStyle(th);
+        const inner = th.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const tw = textWidthOf(th, doc);
+        if (tw > inner + 1) {
+          heatmapHeaderClipped++;
+          if (heatClipSamples.length < 5) heatClipSamples.push(`${th.textContent}: text ${tw.toFixed(1)} > inner ${inner.toFixed(1)}`);
+        }
+      }
+
+      // B-chart checked for every one of the 90 questions at this width.
+      const qIds = win.eval("DATA.questions.map(function(q){return q.id;})");
+      let bMaxTextOverlaps = 0, bMaxTextBarOverlaps = 0, bMaxOutOfBounds = 0, bMaxScaleDev = 0, bMinFont = 999, bNonSans = 0;
+      const bFailureSamples = [];
+      for (const qid of qIds) {
+        win.selectById(qid);
+        const rb = inspectBChart(doc, win);
+        bMaxTextOverlaps = Math.max(bMaxTextOverlaps, rb.textOverlaps || 0);
+        bMaxTextBarOverlaps = Math.max(bMaxTextBarOverlaps, rb.textBarOverlaps || 0);
+        bMaxOutOfBounds = Math.max(bMaxOutOfBounds, rb.outOfBounds || 0);
+        bMinFont = Math.min(bMinFont, rb.minFont || 0);
+        bNonSans += rb.nonSans || 0;
+        bMaxScaleDev = Math.max(bMaxScaleDev, Math.abs(1 - (rb.scaleX || 0)), Math.abs(1 - (rb.scaleY || 0)));
+        if (bFailureSamples.length < 4 && (rb.textOverlaps || rb.textBarOverlaps || rb.outOfBounds)) {
+          bFailureSamples.push(`${qid}: ${JSON.stringify(rb.samples)}`);
+        }
+      }
+      win.selectIndex(0);
+      const bFirst = inspectBChart(doc, win);
+      const cInfo = inspectCChart(doc, win);
+
+      const bodyText = doc.body.innerText;
+      const hasFakeText = /fake/i.test(bodyText);
+      const csBody = win.getComputedStyle(doc.body);
+
+      let fontsLoaded = { ibmPlexSans: false, sourceSerif4: false };
+      if (doc.fonts) {
+        for (const ff of doc.fonts) {
+          const name = String(ff.family).replace(/['"]/g, "");
+          if (name === "IBM Plex Sans" && ff.status === "loaded") fontsLoaded.ibmPlexSans = true;
+          if (name === "Source Serif 4" && ff.status === "loaded") fontsLoaded.sourceSerif4 = true;
+        }
+      }
+
+      return {
+        requestedWidth: px,
+        clientWidth, scrollWidth,
+        pageScrollHeight: de.scrollHeight,
+        noHorizontalPageOverflow: scrollWidth <= clientWidth && uncontainedOverflow.length === 0,
+        sectionsFit,
+        uncontainedOverflowCount: uncontainedOverflow.length,
+        uncontainedOverflowSample: uncontainedOverflow.slice(0, 5),
+        middleColumnCount: middleCols,
+        cGridColumnCount: cGridCols,
+        mapsColumnCount: mapsCols,
+        questionGridColumnCount: gridCols,
+        aRect: a, bRect: b, cRect: c, mapsRect: maps,
+        aLeftOfB: a.left < b.left && Math.abs(a.top - b.top) < 5,
+        bBelowA: b.top >= a.bottom - 2,
+        cBelowMiddle: c.top >= Math.max(a.bottom, b.bottom) - 2,
+        mapsBelowC: maps.top >= c.bottom - 2,
+        hasFakeText,
+        tileCount: doc.querySelectorAll("#question-grid .q-tile").length,
+        scoreTableRows: doc.querySelectorAll("#score-table tbody tr").length,
+        catTableRows: doc.querySelectorAll("#cat-table tbody tr").length,
+        subtitleText: doc.getElementById("subtitle").textContent,
+        bodyBackgroundColor: csBody.backgroundColor,
+        bodyTextColor: csBody.color,
+        headingAColor: win.getComputedStyle(doc.querySelector(".panel-a h2")).color,
+        headingBColor: win.getComputedStyle(doc.querySelector(".panel-b h2")).color,
+        headingCColor: win.getComputedStyle(doc.querySelector(".bottom > h2")).color,
+        bodyFontFamily: csBody.fontFamily,
+        h1FontFamily: win.getComputedStyle(doc.querySelector("h1")).fontFamily,
+        minHtmlFont,
+        nonSerifHeading,
+        nonSansHtml,
+        htmlFontIssuesCount: fontIssues.length,
+        htmlFontIssuesSample: fontIssues.slice(0, 8),
+        htmlTextOverlapCount: htmlOverlaps.length,
+        htmlTextOverlapSample: htmlOverlaps.slice(0, 10),
+        tileTextClipped,
+        tileClipSamples,
+        heatmapHeaderClipped,
+        heatClipSamples,
+        bChartAll90: {
+          maxTextOverlaps: bMaxTextOverlaps,
+          maxTextBarOverlaps: bMaxTextBarOverlaps,
+          maxOutOfBounds: bMaxOutOfBounds,
+          minFont: bMinFont,
+          nonSansCount: bNonSans,
+          initialScaleX: bFirst.scaleX,
+          maxScaleDeviation: bMaxScaleDev,
+          failureSamples: bFailureSamples,
+        },
+        cChart: cInfo,
+        fontsLoaded,
+      };
+    }
+
+    async function testInteractions() {
+      frame.style.width = "1366px";
+      const p = waitFrameLoaded();
+      frame.src = "index.html?interaction=1&t=" + Date.now();
+      await p;
+      const doc = frame.contentDocument;
+      for (let i = 0; i < 200; i++) {
+        if (doc.querySelectorAll("#question-grid .q-tile").length === 90) break;
+        await sleep(50);
+      }
+      const q0 = doc.getElementById("question-line").textContent;
+      const tiles = doc.querySelectorAll("#question-grid .q-tile");
+      tiles[1].click();
+      await sleep(30);
+      const q1 = doc.getElementById("question-line").textContent;
+      const select = doc.getElementById("picker-select");
+      select.value = "50";
+      select.dispatchEvent(new frame.contentWindow.Event("change", { bubbles: true }));
+      await sleep(30);
+      const qSel = doc.getElementById("question-line").textContent;
+      const heatRow = doc.querySelectorAll("#heatmap .heat-row")[10];
+      heatRow.click();
+      await sleep(30);
+      const qHeat = doc.getElementById("question-line").textContent;
+      return {
+        tileClickChangedQuestion: q1 !== q0 && q1.length > 0,
+        selectChangeChangedQuestion: qSel !== q1 && qSel.length > 0,
+        heatmapClickChangedQuestion: qHeat !== qSel && qHeat.length > 0,
+      };
+    }
+
+    (async () => {
+      try {
+        const results = [];
+        for (const w of [1366, 768, 375]) results.push(await testWidth(w));
+        const interactions = await testInteractions();
+        out.textContent = JSON.stringify({ ok: true, results, interactions }, null, 2);
+      } catch (err) {
+        out.textContent = JSON.stringify({ ok: false, error: String(err), stack: String(err && err.stack) }, null, 2);
+      }
+    })();
+  </script>
+</body>
+</html>
